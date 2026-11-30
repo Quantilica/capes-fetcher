@@ -48,7 +48,7 @@ quantilica capes check
 quantilica capes sync -o /data/capes
 
 # Converter acervo bruto para o Universal Hive Parquet Lake
-quantilica capes convert /data/capes /data/lake
+quantilica capes convert -i /data/capes --lake /data/lake
 ```
 
 ## Cobertura do catálogo
