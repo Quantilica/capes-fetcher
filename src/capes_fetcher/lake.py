@@ -14,7 +14,7 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO
+from typing import IO, cast
 
 try:
     import polars as pl
@@ -168,16 +168,19 @@ _UTF8 = "utf-8-sig"
 _LEGACY = "cp1252"
 
 
-def _c1_passthrough(exc: UnicodeDecodeError) -> tuple[str, int]:
+def _c1_passthrough(err: UnicodeError) -> tuple[str, int]:
     """Bytes indefinidos no cp1252 viram o controle C1 de mesmo codigo (sem perda
     e sem U+FFFD). Outros erros continuam erros."""
+    # ``codecs.register_error`` entrega ``UnicodeError``; aqui so chega
+    # ``UnicodeDecodeError`` (o handler e do decodificador).
+    assert isinstance(err, UnicodeDecodeError)
     # O decodificador cp1252 do Python reporta o erro com encoding "charmap".
-    if exc.encoding.lower().replace("-", "").replace("_", "") not in (
+    if err.encoding.lower().replace("-", "").replace("_", "") not in (
         "cp1252",
         "charmap",
     ):
-        raise exc
-    return "".join(chr(b) for b in exc.object[exc.start : exc.end]), exc.end
+        raise err
+    return "".join(chr(b) for b in err.object[err.start : err.end]), err.end
 
 
 codecs.register_error("quantilica_c1", _c1_passthrough)
@@ -478,7 +481,9 @@ class CapesLakeConverter:
             if f.is_file() and not f.name.endswith((".manifest.json", ".tmp"))
         ]
         dados = [f for f in arquivos if f.suffix.lower() in (".zip", ".csv")]
-        vigentes = select_current(dados)
+        # ``select_current`` devolve o mesmo tipo que recebe; o TypeVar restrito a
+        # ``PurePath`` faz o pyright ler ``PurePath``.
+        vigentes = cast("list[Path]", select_current(dados))
         gemeos = _gemeos(vigentes)
         atuais = set(vigentes)
         tabulares = set(dados)
@@ -539,7 +544,8 @@ class CapesLakeConverter:
             for f in input_path.rglob("*")
             if f.is_file() and not f.name.endswith(".manifest.json")
         ]
-        active_files = select_current(all_raw_files)
+        # Idem: o TypeVar de ``select_current`` resolve para ``PurePath``.
+        active_files = cast("list[Path]", select_current(all_raw_files))
 
         for raw_file in active_files:
             candidatos = writers
