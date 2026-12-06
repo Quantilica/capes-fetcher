@@ -23,6 +23,7 @@ from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
 from .catalog import GROUP_ALIASES, GROUPS, catalog_rows, list_datasets
+from .network import apply_address_family
 from .storage import DataRepository
 
 console = get_console()
@@ -136,7 +137,7 @@ def _build_client() -> HttpClient:
     if "QUANTILICA_HTTP_RETRY_DELAY" not in os.environ:
         client.retry_base_delay = max(client.retry_base_delay, DOWNLOAD_RETRY_DELAY)
     client.headers = {**client.headers, "Accept-Encoding": "identity"}
-    return client
+    return apply_address_family(client)
 
 
 fetcher = FetcherApp(
@@ -176,6 +177,7 @@ def _probe_head(url: str) -> Any:
     client.timeout = PROBE_TIMEOUT
     client.attempts = PROBE_ATTEMPTS
     client.retry_base_delay = PROBE_RETRY_DELAY
+    apply_address_family(client)
     with client:
         return client.head(url)
 

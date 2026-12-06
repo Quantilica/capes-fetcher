@@ -14,6 +14,7 @@ from quantilica.core.logging import get_logger
 from quantilica.core.storage import ExpectedFormat, expected_format_for_path
 
 from .constants import CAPES_CKAN_URL
+from .network import apply_address_family
 
 logger = get_logger(__name__)
 
@@ -23,7 +24,7 @@ logger = get_logger(__name__)
 CATALOG_TIMEOUT = 300.0
 
 
-def _default_http_client() -> HttpClient:
+def _default_http_client(address_family: str | None = None) -> HttpClient:
     """Cliente padrão do host (``QUANTILICA_HTTP_*``, SSL, CA), com plano B do core."""
     try:
         from quantilica.cli.sdk import default_client
@@ -33,7 +34,7 @@ def _default_http_client() -> HttpClient:
         client = default_client()
     if "QUANTILICA_HTTP_TIMEOUT" not in os.environ:
         client.timeout = max(client.timeout, CATALOG_TIMEOUT)
-    return client
+    return apply_address_family(client, address_family)
 
 
 def _resource_key(resource: dict[str, Any]) -> str:
@@ -49,10 +50,11 @@ class CapesClient:
         *,
         base_url: str = CAPES_CKAN_URL,
         client: HttpClient | None = None,
+        address_family: str | None = None,
         logger: logging.Logger | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
-        self.client = client or _default_http_client()
+        self.client = client or _default_http_client(address_family)
         self.logger = logger or get_logger(__name__)
         self.ckan = CkanClient(base_url, client=self.client, logger=self.logger)
 

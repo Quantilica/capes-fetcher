@@ -5,6 +5,12 @@ Todas as alterações notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Rede: as conexões à CAPES usam IPv4 por padrão. O servidor entrega 12 a 15 MB/s por IPv4 e só 1 a 2 MB/s por IPv6, e o httpx prefere IPv6 (o download dos CSVs de teses não terminava). A variável `CAPES_ADDRESS_FAMILY` aceita `ipv4` (padrão), `ipv6` e `auto` (comportamento anterior); `CapesClient(address_family=...)` vence a variável; valor inválido levanta `ValueError`. Vale para o cliente do CKAN, o de download e o HEAD de frescor.
+
 ## [0.6.1] - 2026-11-28
 
 ### Adicionado

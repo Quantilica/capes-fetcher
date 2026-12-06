@@ -73,6 +73,14 @@ O catálogo cobre os 88, em 11 grupos.
 `list` e `sync` operam só no tier R1 (10 pacotes). O servidor da CAPES é lento
 (`package_list` em ~130 s); os comandos que consultam o CKAN podem demorar.
 
+## Rede: IPv4 por padrão
+
+O servidor da CAPES entrega 12 a 15 MB/s por IPv4 e 1 a 2 MB/s por IPv6, e o
+httpx prefere IPv6. Por isso as conexões saem por IPv4. A variável
+`CAPES_ADDRESS_FAMILY` muda isso: `ipv4` (padrão), `ipv6` ou `auto` (deixa o
+sistema escolher). Na biblioteca, `CapesClient(address_family="auto")` vence a
+variável.
+
 ## Documentação dos dados
 
 O que cada dataset contém, de onde vem, como chega ao lake e os cuidados de uso: [docs/README.md](docs/README.md).
