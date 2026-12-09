@@ -348,31 +348,31 @@ def _zip(caminho: Path, **membros: str) -> None:
             zf.writestr(nome, texto)
 
 
-def test_rotulo_do_membro_vale_sobre_o_nome_do_zip(tmp_path: Path) -> None:
-    """ZIP nomeado para cursos com um membro de programas: o dataset do membro
-    manda (como no main); o nome do ZIP so desempata membro sem tipo."""
+def test_pasta_decide_o_dataset_dos_membros_do_zip(tmp_path: Path) -> None:
+    """ZIP em ``cursos/`` com membros de nomes de outro tipo: tudo vai para cursos.
+
+    O nome do membro nao decide (``programas_2013.csv`` e ``dados_2014.csv`` nao
+    viram programas nem teses); so a pasta de 1o nivel.
+    """
     raw, lake = tmp_path / "raw", tmp_path / "lake"
     _zip(
-        raw / "x" / "cursos_pacote@20261101.zip",
+        raw / "cursos" / "cursos_pacote@20261101.zip",
         **{
-            "programas_2013.csv": "AN_BASE;NM_PROGRAMA\n2013;P\n",
+            "programas_2013.csv": "AN_BASE;CD_CURSO\n2013;P\n",
             "dados_2014.csv": "AN_BASE;CD_CURSO\n2014;1\n",
         },
     )
     _sidecars(raw)
 
     rp = converter.convert(raw, lake, datasets=["programas"])
-    assert (rp.converted, rp.skipped, rp.errors) == (1, 0, [])
-    rc = converter.convert(raw, lake, datasets=["cursos"])
-    # "dados_2014.csv" nao tem tipo proprio de curso: cai em teses pelo "dados_".
-    assert (rc.converted, rc.skipped, rc.errors) == (0, 0, [])
+    assert (rp.converted, rp.skipped, rp.errors) == (0, 0, [])
     rt = converter.convert(raw, lake, datasets=["teses"])
-    assert (rt.converted, rt.skipped, rt.errors) == (1, 0, [])
+    assert (rt.converted, rt.skipped, rt.errors) == (0, 0, [])
+    rc = converter.convert(raw, lake, datasets=["cursos"])
+    assert (rc.converted, rc.skipped, rc.errors) == (2, 0, [])
 
-    rp2 = converter.convert(raw, lake, datasets=["programas"])
-    assert (rp2.converted, rp2.skipped, rp2.errors) == (0, 1, [])
-    rt2 = converter.convert(raw, lake, datasets=["teses"])
-    assert (rt2.converted, rt2.skipped, rt2.errors) == (0, 1, [])
+    rc2 = converter.convert(raw, lake, datasets=["cursos"])
+    assert (rc2.converted, rc2.skipped, rc2.errors) == (0, 2, [])
 
 
 def test_erro_deterministico_de_membro_reaparece_a_cada_build(

@@ -281,17 +281,18 @@ def _declared_year(*names: str) -> int | None:
     return None
 
 
-def _gemeos(arquivos: Sequence[Path]) -> set[Path]:
+def _gemeos(arquivos: Sequence[Path], raiz: Path) -> set[Path]:
     """Arquivos de conteudo identico (sha256) ao de outro que vem antes na ordem.
 
-    So conta dentro do mesmo tipo de dataset (pelo nome): e a regra do conversor,
+    So conta dentro do mesmo dataset (pela pasta de 1o nivel de ``raiz``): e a regra
+    do conversor,
     que ignora o arquivo cujas particoes e conteudo ja foram gravados por outro
     (``_conferir_colisao``). O primeiro de cada grupo, na ordem dada, e o que
     grava. So se calcula o hash dos que tem o mesmo tamanho.
     """
     por_tamanho: dict[tuple[str | None, int], list[Path]] = {}
     for f in arquivos:
-        chave = (_detect_dataset_type(f.name), f.stat().st_size)
+        chave = (_dataset_da_pasta(raiz, f), f.stat().st_size)
         por_tamanho.setdefault(chave, []).append(f)
     gemeos: set[Path] = set()
     for grupo in por_tamanho.values():
@@ -306,15 +307,25 @@ def _gemeos(arquivos: Sequence[Path]) -> set[Path]:
     return gemeos
 
 
-def _detect_dataset_type(filename: str) -> str | None:
-    s = filename.lower()
-    if "programa" in s:
-        return "programas"
-    if "curso" in s:
-        return "cursos"
-    if "tese" in s or "dissertacao" in s or "btd" in s or "dados_" in s:
-        return "teses"
+def _dataset_da_pasta(raiz: Path, arquivo: Path) -> str | None:
+    """Dataset de um bruto: a pasta de 1o nivel de ``raiz`` (``teses``, ``programas``
+    ou ``cursos``). Arquivo na raiz ou em outra pasta nao tem dataset (``None``).
+
+    O nome do arquivo ou do membro do ZIP nao decide: ``recursos`` casaria ``curso``
+    e ``discentes-dos-programas`` casaria ``programa``.
+    """
+    try:
+        partes = arquivo.relative_to(raiz).parts
+    except ValueError:
+        return None
+    if len(partes) > 1 and partes[0] in DATASETS:
+        return partes[0]
     return None
+
+
+def _fora_do_lake(raiz: Path, arquivos: Sequence[Path]) -> list[Path]:
+    """Os brutos que nao estao numa das pastas de dataset: o conversor os ignora."""
+    return [f for f in arquivos if _dataset_da_pasta(raiz, f) is None]
 
 
 _HIVE_ANO = "ano="
@@ -483,8 +494,10 @@ class CapesLakeConverter:
         dados = [f for f in arquivos if f.suffix.lower() in (".zip", ".csv")]
         # ``select_current`` devolve o mesmo tipo que recebe; o TypeVar restrito a
         # ``PurePath`` faz o pyright ler ``PurePath``.
-        vigentes = cast("list[Path]", select_current(dados))
-        gemeos = _gemeos(vigentes)
+        dentro = [f for f in dados if _dataset_da_pasta(input_path, f)]
+        fora = _fora_do_lake(input_path, dados)
+        vigentes = cast("list[Path]", select_current(dentro)) + fora
+        gemeos = _gemeos(vigentes, input_path)
         atuais = set(vigentes)
         tabulares = set(dados)
         planned: list[Planned] = []
@@ -495,10 +508,8 @@ class CapesLakeConverter:
                 planned.append(Planned(f, skip_reason="superado"))
             elif f in gemeos:
                 planned.append(Planned(f, skip_reason="gemeo"))
-            elif f.suffix.lower() == ".csv":
-                planned.append(Planned(f, dataset=_detect_dataset_type(f.name)))
-            else:  # ZIP: o dataset sai do nome do membro
-                planned.append(Planned(f))
+            else:  # o dataset e a pasta; fora delas o conversor ignora (sem destino)
+                planned.append(Planned(f, dataset=_dataset_da_pasta(input_path, f)))
         return planned
 
     def convert(
@@ -544,20 +555,29 @@ class CapesLakeConverter:
             for f in input_path.rglob("*")
             if f.is_file() and not f.name.endswith(".manifest.json")
         ]
+        # So as pastas de dataset (teses/, programas/, cursos/) alimentam o lake;
+        # o que esta na raiz ou em outra pasta e ignorado, com registro no log.
+        for ignorado in _fora_do_lake(input_path, all_raw_files):
+            logger.warning(
+                "CAPES %s: fora das pastas teses/, programas/ e cursos/; ignorado",
+                ignorado.relative_to(input_path).as_posix(),
+            )
         # Idem: o TypeVar de ``select_current`` resolve para ``PurePath``.
-        active_files = cast("list[Path]", select_current(all_raw_files))
+        active_files = cast(
+            "list[Path]",
+            select_current(
+                [f for f in all_raw_files if _dataset_da_pasta(input_path, f)]
+            ),
+        )
 
         for raw_file in active_files:
-            candidatos = writers
-            if raw_file.suffix.lower() == ".csv":
-                # CSV solto: o membro e o proprio arquivo, e o dataset sai do nome,
-                # sem abrir; sem tipo no nome (ou de outra tarefa) nao e desta
-                # tarefa. Em ZIP o nome do MEMBRO manda e o do ZIP so desempata, e
-                # so se sabe listando o diretorio do ZIP: nao se filtra pelo nome.
-                alvo = _detect_dataset_type(raw_file.name)
-                if not alvo or alvo not in writers:
-                    continue
-                candidatos = {alvo: writers[alvo]}
+            # O dataset e a pasta do bruto, para CSV solto e para ZIP (todos os
+            # membros CSV do ZIP vao para ele); pasta de outro dataset ou fora
+            # de ``datasets`` nao e desta tarefa.
+            alvo = _dataset_da_pasta(input_path, raw_file)
+            if not alvo or alvo not in writers:
+                continue
+            candidatos = {alvo: writers[alvo]}
             # Completo no lake: o bruto igual ao registrado nos rodapes, com TODAS
             # as saidas que declarou (um Parquet por membro e ano), e pulado antes
             # de abrir o ZIP, transcodificar ou calcular hash do CSV (o bruto pode
@@ -594,12 +614,8 @@ class CapesLakeConverter:
             # Membros por dataset, na ordem do ZIP.
             por_dataset: dict[str, list[str | None]] = {}
             for name in members:
-                label = name or raw_file.name
-                ds_type = _detect_dataset_type(label) or _detect_dataset_type(
-                    raw_file.name
-                )
-                if ds_type and ds_type in pendentes:
-                    por_dataset.setdefault(ds_type, []).append(name)
+                if alvo in pendentes:
+                    por_dataset.setdefault(alvo, []).append(name)
 
             for ds_type, membros in por_dataset.items():
                 self._convert_dataset(

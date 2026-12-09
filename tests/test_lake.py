@@ -107,8 +107,9 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
 
 def test_convert_programas_and_cursos(tmp_path: Path) -> None:
     """Test converting cadastral programas and cursos datasets."""
-    raw_dir = tmp_path / "raw" / "pos_graduacao"
-    raw_dir.mkdir(parents=True)
+    raw_dir = tmp_path / "raw"
+    (raw_dir / "programas").mkdir(parents=True)
+    (raw_dir / "cursos").mkdir(parents=True)
     lake_dir = tmp_path / "lake"
     lake_dir.mkdir()
 
@@ -116,7 +117,7 @@ def test_convert_programas_and_cursos(tmp_path: Path) -> None:
         "AN_BASE;CD_PROGRAMA;NM_PROGRAMA;SG_ENTIDADE_ENSINO\n"
         "2023;33001010001P1;COMPUTACAO;USP\n"
     )
-    (raw_dir / "programas_pos_graduacao_2023@20261101.csv").write_text(
+    (raw_dir / "programas" / "programas_pos_graduacao_2023@20261101.csv").write_text(
         csv_programas, encoding="latin-1"
     )
 
@@ -124,11 +125,11 @@ def test_convert_programas_and_cursos(tmp_path: Path) -> None:
         "AN_BASE;CD_CURSO;NM_CURSO;CD_PROGRAMA\n"
         "2023;1001;DOUTORADO EM COMPUTACAO;33001010001P1\n"
     )
-    (raw_dir / "cursos_pos_graduacao_2023@20261101.csv").write_text(
+    (raw_dir / "cursos" / "cursos_pos_graduacao_2023@20261101.csv").write_text(
         csv_cursos, encoding="latin-1"
     )
 
-    res = converter.convert(raw_dir.parent, lake_dir)
+    res = converter.convert(raw_dir, lake_dir)
     assert res.converted == 2
     assert not res.errors
 
@@ -209,7 +210,7 @@ def test_row_without_valid_year_goes_to_quarantine(tmp_path: Path, caplog) -> No
 
 def test_no_year_anywhere_is_an_error_not_2024(tmp_path: Path) -> None:
     """Sem coluna de ano e sem ano no nome: erro contado, nada gravado."""
-    raw_dir = tmp_path / "raw" / "pos"
+    raw_dir = tmp_path / "raw" / "programas"
     raw_dir.mkdir(parents=True)
     (raw_dir / "programas_pos_graduacao@20261101.csv").write_text(
         "CD_PROGRAMA;NM_PROGRAMA\n1;X\n", "utf-8"
@@ -221,7 +222,7 @@ def test_no_year_anywhere_is_an_error_not_2024(tmp_path: Path) -> None:
 
 
 def test_year_declared_in_filename_when_no_year_column(tmp_path: Path) -> None:
-    raw_dir = tmp_path / "raw" / "pos"
+    raw_dir = tmp_path / "raw" / "programas"
     raw_dir.mkdir(parents=True)
     (raw_dir / "programas_pos_graduacao_2022@20261101.csv").write_text(
         "CD_PROGRAMA;NM_PROGRAMA\n1;X\n2;Y\n", "utf-8"
@@ -318,15 +319,16 @@ def test_teses_sem_coluna_de_ano_usa_ano_do_nome(tmp_path: Path) -> None:
 
 def test_nomes_reais_do_fetcher_programas_e_cursos(tmp_path: Path) -> None:
     """Nomes locais gerados pelo fetcher: ``<base_id>_<ano>@AAAAMMDD.csv``."""
-    raw_dir = tmp_path / "raw" / "programas"
-    raw_dir.mkdir(parents=True)
-    (raw_dir / "programas_2013@20261101.csv").write_bytes(
+    raw_dir = tmp_path / "raw"
+    (raw_dir / "programas").mkdir(parents=True)
+    (raw_dir / "cursos").mkdir(parents=True)
+    (raw_dir / "programas" / "programas_2013@20261101.csv").write_bytes(
         b"AN_BASE_PROGRAMA;NM_PROGRAMA\n2013;COMPUTA\xc7\xc3O\n"
     )
-    (raw_dir / "cursos_2017@20261101.csv").write_bytes(
+    (raw_dir / "cursos" / "cursos_2017@20261101.csv").write_bytes(
         b"NM_CURSO;CD_CURSO\nDOUTORADO;1\n"
     )
-    res = converter.convert(raw_dir.parent, tmp_path / "lake")
+    res = converter.convert(raw_dir, tmp_path / "lake")
     assert not res.errors, res.errors
     assert _partitions(tmp_path / "lake" / "capes" / "programas") == {"ano=2013": 1}
     assert _partitions(tmp_path / "lake" / "capes" / "cursos") == {"ano=2017": 1}
@@ -456,3 +458,80 @@ def test_teses_layout_antigo_mantem_resumo(tmp_path: Path) -> None:
     )
     assert df["resumo"][0] == "RESUMO ANTIGO"
     assert "abstract" not in df.columns
+
+
+# Nomes de pacote do CKAN e membros de ZIP que o roteamento por trecho do nome
+# classificava errado: "recursos" casa "curso"; "discentes-dos-programas" casa
+# "programa"; "tese" aparece em "sinteses" etc.
+_NOMES_AMBIGUOS = [
+    "recursos-humanos-da-capes_2020@20261101.csv",
+    "2020-discentes-dos-programas-de-pos-graduacao_2020@20261101.csv",
+    "docentes-dos-programas_2021@20261101.csv",
+    "cursos-de-programas_2019@20261101.csv",
+    "indicadores-de-teses-e-programas_2018@20261101.csv",
+]
+
+
+def test_nomes_ambiguos_seguem_a_pasta_e_nao_o_nome(tmp_path: Path) -> None:
+    """O dataset e a pasta de 1o nivel: o nome do arquivo nao decide."""
+    raw = tmp_path / "raw"
+    for pasta, nome in zip(
+        ("teses", "cursos", "teses", "programas", "cursos"),
+        _NOMES_AMBIGUOS,
+        strict=True,
+    ):
+        (raw / pasta).mkdir(parents=True, exist_ok=True)
+        (raw / pasta / nome).write_text(
+            f"AN_BASE;CD_PROGRAMA;NM_AUTOR;NM_PRODUCAO;CD_CURSO\n2020;1;{len(nome)};B;2\n",
+            "utf-8",
+        )
+    plano = {
+        p.path.relative_to(raw).as_posix(): p.dataset for p in converter.inventory(raw)
+    }
+    assert plano == {
+        f"teses/{_NOMES_AMBIGUOS[0]}": "teses",
+        f"cursos/{_NOMES_AMBIGUOS[1]}": "cursos",
+        f"teses/{_NOMES_AMBIGUOS[2]}": "teses",
+        f"programas/{_NOMES_AMBIGUOS[3]}": "programas",
+        f"cursos/{_NOMES_AMBIGUOS[4]}": "cursos",
+    }
+
+
+def test_zip_em_pasta_vai_inteiro_para_o_dataset_da_pasta(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    (raw / "cursos").mkdir(parents=True)
+    with zipfile.ZipFile(raw / "cursos" / "pacote@20261101.zip", "w") as zf:
+        zf.writestr(
+            "discentes-dos-programas_2020.csv", "AN_BASE;CD_CURSO\n2020;1\n2020;2\n"
+        )
+        zf.writestr("recursos_2021.csv", "AN_BASE;CD_CURSO\n2021;3\n")
+    res = converter.convert(raw, tmp_path / "lake")
+    assert not res.errors, res.errors
+    assert res.converted == 2
+    assert _partitions(tmp_path / "lake" / "capes" / "cursos") == {
+        "ano=2020": 2,
+        "ano=2021": 1,
+    }
+    assert not (tmp_path / "lake" / "capes" / "programas").exists()
+
+
+def test_fora_das_tres_pastas_e_ignorado_com_registro(tmp_path: Path, caplog) -> None:
+    raw = tmp_path / "raw"
+    (raw / "outros").mkdir(parents=True)
+    (raw / "outros" / "cursos_2020@20261101.csv").write_text(
+        "AN_BASE;CD_CURSO\n2020;1\n", "utf-8"
+    )
+    (raw / "programas_2020@20261101.csv").write_text(
+        "AN_BASE;NM_PROGRAMA\n2020;P\n", "utf-8"
+    )
+    with caplog.at_level("WARNING", logger="capes_fetcher.lake"):
+        res = converter.convert(raw, tmp_path / "lake")
+    assert (res.converted, res.skipped, res.errors) == (0, 0, [])
+    assert not list((tmp_path / "lake").rglob("*.parquet"))
+    avisos = " ".join(r.getMessage() for r in caplog.records)
+    assert "outros/cursos_2020@20261101.csv" in avisos
+    assert "programas_2020@20261101.csv" in avisos
+    # o inventario nao os promete como Parquet de nenhum dataset
+    plano = {p.path.name: (p.dataset, p.skip_reason) for p in converter.inventory(raw)}
+    assert plano["cursos_2020@20261101.csv"] == (None, None)
+    assert plano["programas_2020@20261101.csv"] == (None, None)

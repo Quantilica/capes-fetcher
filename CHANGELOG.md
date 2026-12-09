@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Corrigido
+
+- O conversor do lake decide o dataset pela pasta de primeiro nível do bruto (`teses/`, `programas/` ou `cursos/`), e não mais por um trecho do nome do arquivo ou do membro do ZIP. Antes, nomes como `recursos-...` (casava `curso`) e `...-dos-programas` (casava `programa`) iam para o dataset errado. Só essas três pastas alimentam o lake; um arquivo na raiz ou em outra pasta é ignorado e registrado no log. Todos os membros CSV de um ZIP vão para o dataset da pasta dele. A conversão dos arquivos que o fetcher grava nessas três pastas não muda.
+
 ### Adicionado
 
 - Rede: as conexões à CAPES usam IPv4 por padrão. O servidor entrega 12 a 15 MB/s por IPv4 e só 1 a 2 MB/s por IPv6, e o httpx prefere IPv6 (o download dos CSVs de teses não terminava). A variável `CAPES_ADDRESS_FAMILY` aceita `ipv4` (padrão), `ipv6` e `auto` (comportamento anterior); `CapesClient(address_family=...)` vence a variável; valor inválido levanta `ValueError`. Vale para o cliente do CKAN, o de download e o HEAD de frescor.
