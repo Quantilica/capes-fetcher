@@ -56,8 +56,25 @@ def test_path_for_entry_quarter_uses_timestamp() -> None:
     path = repo.path_for_entry(entry, last_modified=None)
 
     today = dt.date.today()
-    expected_stamp = f"btd_2023-T01@{today:%Y%m%d}.csv"
+    expected_stamp = f"btd_2023-T1@{today:%Y%m%d}.csv"
     assert expected_stamp in str(path)
+
+
+def test_path_for_entry_quarter_with_slug() -> None:
+    """Quarter token has no leading zero and keeps the slug after it."""
+    repo = DataRepository(Path("/tmp/test"))
+    entry = {
+        "group": "teses",
+        "base_id": "btd",
+        "ext": "csv",
+        "year": 2023,
+        "quarter": 1,
+        "slug": "suplemento",
+    }
+
+    path = repo.path_for_entry(entry, last_modified=dt.date(2023, 3, 31))
+
+    assert path.name == "btd_2023-T1_suplemento@20230331.csv"
 
 
 def test_path_for_entry_month_uses_timestamp() -> None:
