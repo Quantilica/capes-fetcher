@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.6.2] - 2026-12-09
+
 ### Corrigido
 
 - O conversor do lake decide o dataset pela pasta de primeiro nível do bruto (`teses/`, `programas/` ou `cursos/`), e não mais por um trecho do nome do arquivo ou do membro do ZIP. Antes, nomes como `recursos-...` (casava `curso`) e `...-dos-programas` (casava `programa`) iam para o dataset errado. Só essas três pastas alimentam o lake; um arquivo na raiz ou em outra pasta é ignorado e registrado no log. Todos os membros CSV de um ZIP vão para o dataset da pasta dele. A conversão dos arquivos que o fetcher grava nessas três pastas não muda.
