@@ -7,9 +7,15 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.6.3] - 2026-12-16
+
 ### Alterado
 
-- O arquivo bruto do trimestre passa de `AAAA-T01` a `AAAA-T1`, sem zero à esquerda, como a norma do identificador já definia. Quem faz glob pelo nome antigo (`*_T01@*`) precisa ajustar; o conteúdo e o carimbo não mudam.
+- Pisos das dependências ajustados para o menor valor com que a suíte passa: `polars>=1.30.0` no extra `analysis` (o conversor do lake usa `scan_csv(infer_schema=...)`, aceito a partir dessa versão; o piso anterior, 1.0.0, não funcionava) e `typer>=0.15.4` no grupo de desenvolvimento (versões anteriores falham com o click 8.1).
+
+### Corrigido
+
+- O token do trimestre no nome do arquivo bruto passa a não ter zero à esquerda (`AAAA-T1`, e não `AAAA-T01`), como a norma do identificador define. Nenhum catálogo usa trimestre hoje, então nenhum arquivo existente muda de nome.
 
 ## [0.6.2] - 2026-12-09
 
