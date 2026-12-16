@@ -7,6 +7,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.6.4] - 2026-12-16
+
+### Alterado
+
+- Piso do `quantilica-core` sobe de 0.19.0 para 0.26.0 (dependência e grupo de desenvolvimento). O piso anterior não podia ser testado junto com os pisos de `quantilica-analytics` 0.15 e `quantilica-cli` 0.30, que já exigem o core 0.26.0. A suíte passa com as dependências diretas nas menores versões permitidas, em Python 3.12 e 3.14.
+
 ## [0.6.3] - 2026-12-16
 
 ### Alterado
