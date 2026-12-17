@@ -7,9 +7,10 @@
 # que só existe em alguns layouts fica nula nos outros. Um arquivo com dois nomes da mesma coluna
 # falha na conversão.
 #
-# As datas (`texto_data_*`) ficam como texto: cada uma mistura formatos entre as eras
-# (DD/MM/AAAA, DD/MM/AAAA HH:MM:SS, DDMMMAAAA:HH:MM:SS e, na defesa de 2012, DD/mmm/AA), e o motor lê
-# um formato por coluna.
+# As datas de matrícula e as de início e fim de área e linha são `date`/`timestamp` com uma lista de
+# formatos (um por era). A defesa (`texto_data_defesa`) fica como texto: mistura DD/MM/AAAA, DDMMMAAAA,
+# DD/mmm/AA (2012) e DD/MM/AAAA HH:MM:SS, e 7 linhas têm hora real (01:00:00, efeito de horário de
+# verão); como `date` essas 7 virariam nulo e como `timestamp` o DD/mmm/AA não é lido.
 
 [dataset]
 id = "teses"
@@ -192,28 +193,32 @@ tipo = "string"
 descricao = "Nome do projeto de pesquisa do programa a que o trabalho está vinculado."
 
 [[coluna]]
-nome = "texto_data_hora_inicio_area_concentracao"
+nome = "data_hora_inicio_area_concentracao"
 nome_na_fonte = ["DH_INICIO_AREA_CONC"]
-tipo = "string"
-descricao = "Data e hora de início da área de concentração, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
+tipo = "timestamp"
+formato = ["dmy_hms", "sas"]
+descricao = "Data e hora de início da área de concentração do programa. A fonte escreve DD/MM/AAAA HH:MM:SS nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 19JAN2016:11:38:47, mês em inglês) de 2017 em diante; os dois formatos são lidos na mesma coluna. Há horas diferentes de zero, por isso a coluna é um instante."
 
 [[coluna]]
-nome = "texto_data_hora_fim_area_concentracao"
+nome = "data_hora_fim_area_concentracao"
 nome_na_fonte = ["DH_FIM_AREA_CONC"]
-tipo = "string"
-descricao = "Data e hora de fim da área de concentração (nulo quando a área continua ativa), como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
+tipo = "timestamp"
+formato = ["dmy_hms", "sas"]
+descricao = "Data e hora de fim da área de concentração do programa; nulo quando a área continua ativa. A fonte escreve DD/MM/AAAA HH:MM:SS nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 19JAN2016:11:38:47, mês em inglês) de 2017 em diante; os dois formatos são lidos na mesma coluna. Há horas diferentes de zero, por isso a coluna é um instante."
 
 [[coluna]]
-nome = "texto_data_hora_inicio_linha_pesquisa"
+nome = "data_hora_inicio_linha_pesquisa"
 nome_na_fonte = ["DH_INICIO_LINHA"]
-tipo = "string"
-descricao = "Data e hora de início da linha de pesquisa, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
+tipo = "timestamp"
+formato = ["dmy_hms", "sas"]
+descricao = "Data e hora de início da linha de pesquisa do programa. A fonte escreve DD/MM/AAAA HH:MM:SS nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 19JAN2016:11:38:47, mês em inglês) de 2017 em diante; os dois formatos são lidos na mesma coluna. Há horas diferentes de zero, por isso a coluna é um instante."
 
 [[coluna]]
-nome = "texto_data_hora_fim_linha_pesquisa"
+nome = "data_hora_fim_linha_pesquisa"
 nome_na_fonte = ["DH_FIM_LINHA"]
-tipo = "string"
-descricao = "Data e hora de fim da linha de pesquisa (nulo quando a linha continua ativa), como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
+tipo = "timestamp"
+formato = ["dmy_hms", "sas"]
+descricao = "Data e hora de fim da linha de pesquisa do programa; nulo quando a linha continua ativa. A fonte escreve DD/MM/AAAA HH:MM:SS nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 19JAN2016:11:38:47, mês em inglês) de 2017 em diante; os dois formatos são lidos na mesma coluna. Há horas diferentes de zero, por isso a coluna é um instante."
 
 [[coluna]]
 nome = "cpf_discente"
@@ -466,10 +471,11 @@ falso = ["0"]
 descricao = "Segundo a fonte, indica se a atuação profissional esperada do concluinte é na mesma área da formação: verdadeiro (1) ou falso (0). Só existe nos arquivos de 2013 em diante."
 
 [[coluna]]
-nome = "texto_data_matricula"
+nome = "data_matricula"
 nome_na_fonte = ["DT_MATRICULA"]
-tipo = "string"
-descricao = "Data de matrícula do discente no programa, como texto no formato da fonte: DD/MM/AAAA 00:00:00 (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Fica como texto porque o motor de conversão só lê um formato por coluna."
+tipo = "date"
+formato = ["dmy_zero", "sas_zero"]
+descricao = "Data de matrícula do discente no programa. A fonte escreve DD/MM/AAAA 00:00:00 nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 18APR2022:00:00:00, mês em inglês) de 2017 em diante, sempre com hora zero; os dois formatos são lidos na mesma coluna e uma hora diferente de zero seria falha, nunca truncada."
 
 [[coluna]]
 nome = "possui_vinculo_producao"

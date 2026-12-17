@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from importlib import resources
 from pathlib import Path
 
@@ -273,6 +273,8 @@ CASES = (
             "ID_ADD_PRODUCAO_INTELECTUAL": "16174695",
             "DT_TITULACAO": "04/06/2013 00:00:00",
             "DH_INICIO_AREA_CONC": "01/01/2003 00:00:00",
+            "DH_FIM_AREA_CONC": "20/10/2013 01:00:00",
+            "DT_MATRICULA": "17/02/2009 00:00:00",
             "IN_TRABALHO_MESMA_AREA": "1",
             "IN_ORIENT_PARTICIPOU_BANCA": "0",
             "ID_PESSOA_DISCENTE": "439596",
@@ -294,7 +296,9 @@ CASES = (
             "volume": "string",
             "quantidade_paginas": "int64",
             "texto_data_defesa": "string",
-            "texto_data_hora_inicio_area_concentracao": "string",
+            "data_hora_inicio_area_concentracao": "timestamp[us]",
+            "data_hora_fim_area_concentracao": "timestamp[us]",
+            "data_matricula": "date32[day]",
             "resumo_ingles": "string",
             "possui_vinculo_producao": "bool",
         },
@@ -302,6 +306,9 @@ CASES = (
             "ano_base": 2013,
             "codigo_add_producao_intelectual": "16174695",
             "texto_data_defesa": "04/06/2013 00:00:00",
+            "data_hora_inicio_area_concentracao": datetime(2003, 1, 1),
+            "data_hora_fim_area_concentracao": datetime(2013, 10, 20, 1),
+            "data_matricula": date(2009, 2, 17),
             "atua_na_mesma_area": True,
             "orientador_participou_banca": False,
             "nome_discente": "CARMEN JANETE REKOVVSKY",
@@ -324,6 +331,8 @@ CASES = (
             "AN_BASE": "2018",
             "CD_ENTIDADE_CAPES": "33004153",
             "DT_TITULACAO": "09DEC2018:00:00:00",
+            "DH_INICIO_AREA_CONC": "19JAN2016:11:38:47",
+            "DT_MATRICULA": "18APR2022:00:00:00",
             "IN_TRABALHO_MESMA_AREA": "0",
             "IN_ORIENT_PARTICIPOU_BANCA": "1",
             "IN_TCC_COM_VINCULO_PRODUCAO": "SIM",
@@ -339,6 +348,8 @@ CASES = (
         first_row={
             "codigo_ies": "33004153",
             "texto_data_defesa": "09DEC2018:00:00:00",
+            "data_hora_inicio_area_concentracao": datetime(2016, 1, 19, 11, 38, 47),
+            "data_matricula": date(2022, 4, 18),
             "possui_vinculo_producao": True,
             "codigos_add_producao_vinculo": "27406169 | 27406170",
             "atua_na_mesma_area": False,
@@ -851,6 +862,91 @@ def test_situation_date_of_courses_is_a_timestamp_with_nonzero_hour(
     rows = pq.read_table(parquet).to_pylist()
     assert rows[0]["data_hora_situacao_curso"] == datetime(2016, 1, 19, 11, 38, 47)
     assert rows[1]["data_hora_situacao_curso"] == datetime(2012, 9, 18)
+
+
+# --- dates: one column, one format per era -------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("era", "matricula", "esperado"),
+    [
+        ("B", "17/02/2009 00:00:00", date(2009, 2, 17)),
+        ("C", "18APR2022:00:00:00", date(2022, 4, 18)),
+        ("C com mês em inglês", "31MAY2022:00:00:00", date(2022, 5, 31)),
+    ],
+)
+def test_matricula_reads_the_format_of_each_era(
+    tmp_path: Path, era: str, matricula: str, esperado: date
+) -> None:
+    case = CASES[4]
+    csv = case.csv.replace("17/02/2009 00:00:00", matricula)
+
+    _, lake = _convert(tmp_path, case, csv=csv)
+
+    [parquet] = _parquets(lake, "teses")
+    assert pq.read_table(parquet).column("data_matricula")[0].as_py() == esperado, era
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("01/01/2003 00:00:00", datetime(2003, 1, 1)),  # layout B
+        ("20/10/2013 01:00:00", datetime(2013, 10, 20, 1)),  # B, hora real
+        ("19JAN2016:11:38:47", datetime(2016, 1, 19, 11, 38, 47)),  # layout C
+        ("04NOV2018:01:00:00", datetime(2018, 11, 4, 1)),  # C, hora real
+    ],
+)
+def test_instants_of_area_and_line_read_both_formats(
+    tmp_path: Path, texto: str, esperado: datetime
+) -> None:
+    case = CASES[4]
+    csv = case.csv.replace("01/01/2003 00:00:00", texto)
+
+    _, lake = _convert(tmp_path, case, csv=csv)
+
+    [parquet] = _parquets(lake, "teses")
+    valor = pq.read_table(parquet).column("data_hora_inicio_area_concentracao")[0]
+    assert valor.as_py() == esperado
+
+
+def test_matricula_with_a_real_hour_is_a_failure_never_truncated(
+    tmp_path: Path,
+) -> None:
+    case = CASES[4]
+    csv = case.csv.replace("17/02/2009 00:00:00", "17/02/2009 13:45:00")
+
+    result, lake = _convert(tmp_path, case, csv=csv)
+
+    assert result.converted == 0
+    [erro] = result.errors
+    assert "data_matricula" in erro
+    assert "13:45:00" in erro
+    assert not _parquets(lake, "teses")
+
+
+def test_defense_date_stays_text_with_every_format_of_the_source(
+    tmp_path: Path,
+) -> None:
+    """A defesa mistura sete formas (inclusive ``01/mar/12`` e hora real de horário
+    de verão); como texto, nenhuma é perdida nem truncada."""
+    case = CASES[3]
+    formas = [
+        "01/09/1986",
+        "04/06/2013 00:00:00",
+        "20/10/2013 01:00:00",
+        "01FEB2012",
+        "01/mar/12",
+        "09DEC2018:00:00:00",
+        "04NOV2018:01:00:00",
+    ]
+    linhas = "\n".join(case.row(DataDefesa=f) for f in formas)
+    csv = ";".join(case.header) + "\n" + linhas + "\n"
+
+    _, lake = _convert(tmp_path, case, csv=csv)
+
+    [parquet] = _parquets(lake, "teses")
+    lidas = pq.read_table(parquet).column("texto_data_defesa").to_pylist()
+    assert lidas == formas
 
 
 # --- reconversion ------------------------------------------------------------------
