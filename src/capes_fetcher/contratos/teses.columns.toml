@@ -1,0 +1,554 @@
+# Contrato de colunas do dataset capes/teses.
+# Lido por capes_fetcher.lake.contrato(); descreve o CSV do catálogo de teses e dissertações
+# (ponto e vírgula, Windows-1252) e o Parquet tipado que o conversor grava, particionado por ano.
+# Há três layouts de cabeçalho: A (1987 a 2012, nomes em CamelCase), B (2013 a 2016) e C (2017 em
+# diante), ambos em maiúsculas com sublinhado; `nome_na_fonte` traz os nomes de todos, inclusive os
+# sinônimos históricos que o conversor antigo reconhecia, e a coluna que só existe em alguns
+# layouts fica nula nos outros.
+# 
+# As datas em texto (`texto_*`) ficam como texto: o motor ainda não lê DD/MM/AAAA HH:MM:SS nem
+# DDMMMAAAA:HH:MM:SS.
+
+[dataset]
+id = "teses"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "ano_base"
+nome_na_fonte = ["AnoBase", "AN_BASE"]
+tipo = "int32"
+separador_decimal = ","
+unidade = "ano"
+chave_cruzamento = true
+descricao = "Ano-base das atividades declaradas pelo programa à CAPES, com quatro dígitos. É também a origem da partição `ano` do lake."
+
+[[coluna]]
+nome = "codigo_programa"
+nome_na_fonte = ["CodigoPrograma", "CD_PROGRAMA"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do programa de pós-graduação na CAPES, com 13 caracteres (os 8 primeiros são o código da instituição), como 33005010005P4."
+
+[[coluna]]
+nome = "codigo_ies"
+nome_na_fonte = ["CD_ENTIDADE_CAPES", "CD_ENTIDADE_ENSINO", "CodigoIes"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código da instituição de ensino superior (IES) na CAPES, com 8 dígitos. Só existe nos arquivos de 2017 em diante; antes fica nulo."
+
+[[coluna]]
+nome = "sigla_ies"
+nome_na_fonte = ["SiglaIes", "SG_ENTIDADE_ENSINO"]
+tipo = "string"
+descricao = "Sigla da instituição de ensino superior do programa, como a fonte publica (pode trazer o campus, como UNESP/ARAR)."
+
+[[coluna]]
+nome = "nome_ies"
+nome_na_fonte = ["NomeIes", "NM_ENTIDADE_ENSINO"]
+tipo = "string"
+descricao = "Nome da instituição de ensino superior do programa."
+
+[[coluna]]
+nome = "nome_programa"
+nome_na_fonte = ["NomePrograma", "NM_PROGRAMA"]
+tipo = "string"
+descricao = "Nome do programa de pós-graduação, informado pela instituição e aprovado pelo Ministério da Educação."
+
+[[coluna]]
+nome = "nome_regiao"
+nome_na_fonte = ["NM_REGIAO"]
+tipo = "string"
+descricao = "Nome da região do país onde fica a instituição ou o programa: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_regiao_1987_2012"
+nome_na_fonte = ["Regiao"]
+tipo = "string"
+descricao = "Nome da região do país onde fica a instituição ou o programa: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `nome_regiao`."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["SG_UF_IES"]
+tipo = "string"
+descricao = "Sigla da unidade da federação da instituição, com 2 letras. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "sigla_uf_1987_2012"
+nome_na_fonte = ["Uf"]
+tipo = "string"
+descricao = "Sigla da unidade da federação da instituição, com 2 letras. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `sigla_uf`."
+
+[[coluna]]
+nome = "nome_uf"
+nome_na_fonte = ["NM_UF_IES"]
+tipo = "string"
+descricao = "Nome da unidade da federação da instituição. Só existe nos arquivos de 2013 em diante; antes fica nulo."
+
+[[coluna]]
+nome = "codigo_grande_area"
+nome_na_fonte = ["CD_GRANDE_AREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Código da grande área de conhecimento do programa, com 8 dígitos. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "codigo_grande_area_1987_2012"
+nome_na_fonte = ["GrandeAreaCodigo"]
+tipo = "string"
+descricao = "Código da grande área de conhecimento do programa, com 8 dígitos. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `codigo_grande_area`."
+
+[[coluna]]
+nome = "nome_grande_area"
+nome_na_fonte = ["GrandeArea", "NM_GRANDE_AREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_grande_area_1987_2012"
+nome_na_fonte = ["GrandeAreaDescricao"]
+tipo = "string"
+descricao = "Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar). Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `nome_grande_area`."
+
+[[coluna]]
+nome = "codigo_area_conhecimento"
+nome_na_fonte = ["CD_AREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Código da área de conhecimento do programa, com 8 dígitos. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "codigo_area_conhecimento_1987_2012"
+nome_na_fonte = ["AreaConhecimentoCodigo"]
+tipo = "string"
+descricao = "Código da área de conhecimento do programa, com 8 dígitos. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `codigo_area_conhecimento`."
+
+[[coluna]]
+nome = "nome_area_conhecimento"
+nome_na_fonte = ["AreaConhecimento", "NM_AREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Nome da área de conhecimento do programa, na tabela de áreas do conhecimento da CAPES."
+
+[[coluna]]
+nome = "codigo_subarea_conhecimento"
+nome_na_fonte = ["CD_SUBAREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Código da subárea de conhecimento do programa, com 8 dígitos; a fonte usa NA quando não se aplica. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_subarea_conhecimento"
+nome_na_fonte = ["NM_SUBAREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Nome da subárea de conhecimento do programa; a fonte usa NÃO SE APLICA quando não há. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "codigo_especialidade"
+nome_na_fonte = ["CD_ESPECIALIDADE"]
+tipo = "string"
+descricao = "Código da especialidade do conhecimento do programa, com 8 dígitos; a fonte usa NA quando não se aplica. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_especialidade"
+nome_na_fonte = ["NM_ESPECIALIDADE"]
+tipo = "string"
+descricao = "Nome da especialidade do conhecimento do programa; a fonte usa NÃO SE APLICA quando não há. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_area_avaliacao"
+nome_na_fonte = ["AreaAvaliacao", "NM_AREA_AVALIACAO"]
+tipo = "string"
+descricao = "Nome da área de avaliação do programa, a que a CAPES o vincula para fins de avaliação."
+
+[[coluna]]
+nome = "codigo_producao_intelectual"
+nome_na_fonte = ["ID_PRODUCAO_INTELECTUAL"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificador da tese, dissertação ou outro trabalho na base da CAPES. Só existe nos arquivos de 2013 em diante; pode se repetir entre linhas do mesmo trabalho."
+
+[[coluna]]
+nome = "codigo_add_producao_intelectual"
+nome_na_fonte = ["ID_ADD_PRODUCAO_INTELECTUAL"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identificação do trabalho no ano-base e no programa na base da CAPES; é único por linha nos arquivos de 2013 em diante, que são os únicos que a trazem."
+
+[[coluna]]
+nome = "codigo_subtipo_producao"
+nome_na_fonte = ["ID_SUBTIPO_PRODUCAO"]
+tipo = "string"
+descricao = "Identificador do subtipo do trabalho. Segundo a fonte, segue o grau: tese para doutorado; dissertação para mestrado; no mestrado profissional há outras modalidades de trabalho de conclusão."
+
+[[coluna]]
+nome = "nome_subtipo_producao"
+nome_na_fonte = ["NM_SUBTIPO_PRODUCAO"]
+tipo = "string"
+descricao = "Nome do subtipo do trabalho (por exemplo, DISSERTAÇÃO, TESE, ARTIGO, PROJETO TÉCNICO, MATERIAL DIDÁTICO E INSTRUCIONAL)."
+
+[[coluna]]
+nome = "codigo_area_concentracao"
+nome_na_fonte = ["ID_AREA_CONCENTRACAO"]
+tipo = "string"
+descricao = "Identificador da área de concentração do programa a que o trabalho está vinculado."
+
+[[coluna]]
+nome = "nome_area_concentracao"
+nome_na_fonte = ["NM_AREA_CONCENTRACAO"]
+tipo = "string"
+descricao = "Nome da área de concentração do programa a que o trabalho está vinculado; pode vir NÃO INFORMADO."
+
+[[coluna]]
+nome = "codigo_linha_pesquisa"
+nome_na_fonte = ["ID_LINHA_PESQUISA"]
+tipo = "string"
+descricao = "Identificador da linha de pesquisa do programa a que o trabalho está vinculado."
+
+[[coluna]]
+nome = "nome_linha_pesquisa"
+nome_na_fonte = ["NM_LINHA_PESQUISA"]
+tipo = "string"
+descricao = "Nome da linha de pesquisa do programa a que o trabalho está vinculado. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_linha_pesquisa_1987_2012"
+nome_na_fonte = ["LinhaPesquisa"]
+tipo = "string"
+descricao = "Descrição da linha de pesquisa do programa a que o trabalho está vinculado. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `nome_linha_pesquisa`."
+
+[[coluna]]
+nome = "codigo_projeto"
+nome_na_fonte = ["ID_PROJETO"]
+tipo = "string"
+descricao = "Identificador do projeto de pesquisa do programa a que o trabalho está vinculado."
+
+[[coluna]]
+nome = "nome_projeto"
+nome_na_fonte = ["NM_PROJETO"]
+tipo = "string"
+descricao = "Nome do projeto de pesquisa do programa a que o trabalho está vinculado."
+
+[[coluna]]
+nome = "texto_data_hora_inicio_area_concentracao"
+nome_na_fonte = ["DH_INICIO_AREA_CONC"]
+tipo = "string"
+descricao = "Data e hora de início da área de concentração, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 09JUN2014:00:00:00) de 2017 em diante, ou seja, dois formatos na mesma coluna. Fica como texto porque o motor de conversão ainda não lê esses formatos."
+
+[[coluna]]
+nome = "texto_data_hora_fim_area_concentracao"
+nome_na_fonte = ["DH_FIM_AREA_CONC"]
+tipo = "string"
+descricao = "Data e hora de fim da área de concentração, como texto no formato da fonte (dois formatos, como em `texto_data_hora_inicio_area_concentracao`); nulo quando a área continua ativa."
+
+[[coluna]]
+nome = "texto_data_hora_inicio_linha_pesquisa"
+nome_na_fonte = ["DH_INICIO_LINHA"]
+tipo = "string"
+descricao = "Data e hora de início da linha de pesquisa, como texto no formato da fonte (dois formatos, como em `texto_data_hora_inicio_area_concentracao`)."
+
+[[coluna]]
+nome = "texto_data_hora_fim_linha_pesquisa"
+nome_na_fonte = ["DH_FIM_LINHA"]
+tipo = "string"
+descricao = "Data e hora de fim da linha de pesquisa, como texto no formato da fonte (dois formatos, como em `texto_data_hora_inicio_area_concentracao`); nulo quando a linha continua ativa."
+
+[[coluna]]
+nome = "cpf_discente"
+nome_na_fonte = ["DocumentoDiscente", "NR_DOCUMENTO_DISCENTE"]
+tipo = "string"
+descricao = "CPF do discente, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "codigo_pessoa_discente"
+nome_na_fonte = ["ID_PESSOA_DISCENTE"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identifica o discente como pessoa na base da CAPES, vinculado ao CPF; é o mesmo em qualquer vínculo, grau e programa. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_discente"
+nome_na_fonte = ["Autor", "NM_AUTOR", "NM_DISCENTE"]
+tipo = "string"
+descricao = "Nome do autor do trabalho, o discente."
+
+[[coluna]]
+nome = "titulo"
+nome_na_fonte = ["TituloTese", "Titulo_Tese", "NM_PRODUCAO", "DS_TITULO"]
+tipo = "string"
+descricao = "Título da tese, dissertação ou outro trabalho de conclusão."
+
+[[coluna]]
+nome = "nome_grau_academico"
+nome_na_fonte = ["Nivel", "GrauAcademico", "NM_GRAU_ACADEMICO"]
+tipo = "string"
+descricao = "Grau acadêmico do trabalho. Nos arquivos de 1987 a 2012 vem como Mestrado, Doutorado ou Profissionalizante (a coluna da fonte é o nível do programa); de 2013 em diante, como MESTRADO, DOUTORADO, MESTRADO PROFISSIONAL ou DOUTORADO PROFISSIONAL, em maiúsculas. A grafia não é unificada."
+
+[[coluna]]
+nome = "codigo_grau_academico"
+nome_na_fonte = ["ID_GRAU_ACADEMICO"]
+tipo = "string"
+descricao = "Identificador do grau acadêmico do discente em 31 de dezembro do ano-base (27 mestrado, 28 doutorado, 30 mestrado profissional, 31 doutorado profissional). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "texto_data_defesa"
+nome_na_fonte = ["DataDefesa", "DT_DEFESA", "DT_TITULACAO"]
+tipo = "string"
+descricao = "Data de defesa, que a fonte define como a data da titulação do autor, como texto no formato da fonte: DD/MM/AAAA (1987 a 2012), DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante), três formatos na mesma coluna. Fica como texto porque o motor de conversão ainda não lê esses formatos; quando ler, a coluna vira `data_defesa` (date)."
+
+[[coluna]]
+nome = "palavras_chave"
+nome_na_fonte = ["PalavrasChave", "DS_PALAVRA_CHAVE"]
+tipo = "string"
+descricao = "Palavras-chave do trabalho, em português; o separador varia (espaços repetidos, vírgula ou ponto e vírgula)."
+
+[[coluna]]
+nome = "palavras_chave_ingles"
+nome_na_fonte = ["DS_KEYWORD"]
+tipo = "string"
+descricao = "Palavras-chave (keywords) do trabalho, em geral em inglês. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "numero_volume"
+nome_na_fonte = ["NR_VOLUME"]
+tipo = "string"
+descricao = "Volume do trabalho depositado na biblioteca. Fica como texto porque a fonte traz algarismos romanos e códigos além de números. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "quantidade_volumes_1987_2012"
+nome_na_fonte = ["Volume"]
+tipo = "int32"
+separador_decimal = ","
+sentinelas = ["-1"]
+unidade = "volumes"
+descricao = "Número de volumes impressos, encadernados e depositados na biblioteca depositária. Coluna dos arquivos de 1987 a 2012; -1 (desconhecido) vira nulo. De 2013 em diante o dado está em `numero_volume`."
+
+[[coluna]]
+nome = "quantidade_paginas"
+nome_na_fonte = ["NR_PAGINAS"]
+tipo = "int64"
+separador_decimal = ","
+unidade = "páginas"
+descricao = "Número de páginas do trabalho. A fonte traz valores absurdos que são mantidos como vieram (como 9999999999 ou datas digitadas no lugar das páginas); por causa deles o tipo é de 64 bits. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "quantidade_paginas_1987_2012"
+nome_na_fonte = ["NumeroPaginas"]
+tipo = "int32"
+separador_decimal = ","
+sentinelas = ["-1"]
+unidade = "páginas"
+descricao = "Número de páginas do trabalho. Coluna dos arquivos de 1987 a 2012; -1 (desconhecido) vira nulo. De 2013 em diante o dado está em `quantidade_paginas`."
+
+[[coluna]]
+nome = "descricao_biblioteca_depositaria"
+nome_na_fonte = ["DS_BIBLIOTECA_DEPOSITARIA"]
+tipo = "string"
+descricao = "Descrição da biblioteca depositária do trabalho; texto livre, às vezes um endereço da internet, ou NÃO INFORMADO. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "descricao_biblioteca_depositaria_1987_2012"
+nome_na_fonte = ["BibliotecaDepositaria"]
+tipo = "string"
+descricao = "Descrição da biblioteca depositária do trabalho, em texto livre. Coluna dos arquivos de 1987 a 2012, quase sempre vazia; de 2013 em diante o dado está em `descricao_biblioteca_depositaria`."
+
+[[coluna]]
+nome = "nome_idioma"
+nome_na_fonte = ["NM_IDIOMA"]
+tipo = "string"
+descricao = "Idioma do trabalho, em maiúsculas e sem acento (PORTUGUES, INGLES, ESPANHOL e outros). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_idioma_1987_2012"
+nome_na_fonte = ["Idioma"]
+tipo = "string"
+descricao = "Idioma do trabalho, com a grafia dos arquivos de 1987 a 2012 (Português, Inglês, Outro); quase sempre vazio. De 2013 em diante o dado está em `nome_idioma`."
+
+[[coluna]]
+nome = "resumo"
+nome_na_fonte = ["ResumoTese", "DS_RESUMO"]
+tipo = "string"
+descricao = "Resumo do trabalho, em português."
+
+[[coluna]]
+nome = "resumo_ingles"
+nome_na_fonte = ["DS_ABSTRACT"]
+tipo = "string"
+descricao = "Resumo do trabalho em inglês (abstract). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "url_do_texto_completo"
+nome_na_fonte = ["LinkTese", "DS_URL_TEXTO_COMPLETO"]
+tipo = "string"
+descricao = "Endereço do texto completo do trabalho. Nos arquivos de 2013 em diante todas as linhas trazem um endereço de consulta na Plataforma Sucupira."
+
+[[coluna]]
+nome = "url_do_texto_completo_1987_2012"
+nome_na_fonte = ["URLTextoCompleto"]
+tipo = "string"
+descricao = "Endereço do texto completo do trabalho. Coluna dos arquivos de 1987 a 2012, quase sempre vazia; de 2013 em diante o dado está em `url_do_texto_completo`."
+
+[[coluna]]
+nome = "cpf_orientador_1"
+nome_na_fonte = ["DocumentoOrientador_1"]
+tipo = "string"
+descricao = "CPF do orientador 1 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_orientador_1"
+nome_na_fonte = ["Orientador_1", "Orientador", "NM_ORIENTADOR"]
+tipo = "string"
+descricao = "Nome do orientador do trabalho (o primeiro, nos arquivos de 1987 a 2012, que trazem até 4). Nos arquivos de 2013 em diante cada linha tem um orientador."
+
+[[coluna]]
+nome = "cpf_orientador_2"
+nome_na_fonte = ["DocumentoOrientador_2"]
+tipo = "string"
+descricao = "CPF do orientador 2 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_orientador_2"
+nome_na_fonte = ["Orientador_2"]
+tipo = "string"
+descricao = "Nome do orientador 2 do trabalho."
+
+[[coluna]]
+nome = "cpf_orientador_3"
+nome_na_fonte = ["DocumentoOrientador_3"]
+tipo = "string"
+descricao = "CPF do orientador 3 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_orientador_3"
+nome_na_fonte = ["Orientador_3"]
+tipo = "string"
+descricao = "Nome do orientador 3 do trabalho."
+
+[[coluna]]
+nome = "cpf_orientador_4"
+nome_na_fonte = ["DocumentoOrientador_4"]
+tipo = "string"
+descricao = "CPF do orientador 4 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_orientador_4"
+nome_na_fonte = ["Orientador_4"]
+tipo = "string"
+descricao = "Nome do orientador 4 do trabalho."
+
+[[coluna]]
+nome = "cpf_coorientador_1"
+nome_na_fonte = ["DocumentoCoOrientador_1"]
+tipo = "string"
+descricao = "CPF do coorientador 1 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_coorientador_1"
+nome_na_fonte = ["CoOrientador_1", "CoOrientador", "NM_COORIENTADOR"]
+tipo = "string"
+descricao = "Nome do coorientador do trabalho (o primeiro, nos arquivos de 1987 a 2012, que trazem até 4)."
+
+[[coluna]]
+nome = "cpf_coorientador_2"
+nome_na_fonte = ["DocumentoCoOrientador_2"]
+tipo = "string"
+descricao = "CPF do coorientador 2 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_coorientador_2"
+nome_na_fonte = ["CoOrientador_2"]
+tipo = "string"
+descricao = "Nome do coorientador 2 do trabalho."
+
+[[coluna]]
+nome = "cpf_coorientador_3"
+nome_na_fonte = ["DocumentoCoOrientador_3"]
+tipo = "string"
+descricao = "CPF do coorientador 3 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_coorientador_3"
+nome_na_fonte = ["CoOrientador_3"]
+tipo = "string"
+descricao = "Nome do coorientador 3 do trabalho."
+
+[[coluna]]
+nome = "cpf_coorientador_4"
+nome_na_fonte = ["DocumentoCoOrientador_4"]
+tipo = "string"
+descricao = "CPF do coorientador 4 do trabalho, nos arquivos de 1987 a 2012. A fonte publica o CPF parcialmente mascarado (formato 999*****999, às vezes entre parênteses) e o valor é mantido como veio; há registros com texto livre ou xxx no lugar do número."
+
+[[coluna]]
+nome = "nome_coorientador_4"
+nome_na_fonte = ["CoOrientador_4"]
+tipo = "string"
+descricao = "Nome do coorientador 4 do trabalho."
+
+[[coluna]]
+nome = "codigo_pessoa_orientador"
+nome_na_fonte = ["ID_PESSOA_ORIENTADOR"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Identifica o orientador do trabalho como pessoa na base da CAPES, vinculado ao CPF. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "categoria_orientador"
+nome_na_fonte = ["DS_CATEGORIA_ORIENTADOR"]
+tipo = "string"
+descricao = "Categoria do orientador no programa (DOCENTE, PARTICIPANTE EXTERNO, PÓS-DOC ou NÃO INFORMADO). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "categoria_docente"
+nome_na_fonte = ["NM_CATEGORIA_DOCENTE"]
+tipo = "string"
+descricao = "Categoria do docente, quando o orientador é docente do programa (PERMANENTE, COLABORADOR, VISITANTE); do contrário, NÃO INFORMADO ou NÃO SE APLICA. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "orientador_participou_banca"
+nome_na_fonte = ["IN_ORIENT_PARTICIPOU_BANCA"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Verdadeiro quando o orientador participou da banca (1 na fonte); falso quando não (0). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_tipo_vinculo"
+nome_na_fonte = ["NM_TP_VINCULO"]
+tipo = "string"
+descricao = "Tipo de vínculo empregatício atual do discente (CLT, SERVIDOR PÚBLICO, COLABORADOR, BOLSA DE FIXAÇÃO, APOSENTADO ou NÃO INFORMADO). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "codigo_expectativa_atuacao"
+nome_na_fonte = ["ID_TP_EXPECTATIVA_ATUACAO"]
+tipo = "string"
+descricao = "Identificador do tipo de expectativa de atuação profissional do discente. Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "nome_expectativa_atuacao"
+nome_na_fonte = ["NM_EXPECTATIVA_ATUACAO"]
+tipo = "string"
+descricao = "Expectativa de atuação profissional do discente (por exemplo, ENSINO E PESQUISA, EMPRESAS, PROFISSIONAL AUTÔNOMO, OUTROS, NÃO INFORMADO). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "atua_na_mesma_area"
+nome_na_fonte = ["IN_TRABALHO_MESMA_AREA"]
+tipo = "bool"
+verdadeiro = ["1"]
+falso = ["0"]
+descricao = "Segundo a fonte, indica se a atuação profissional esperada do concluinte é na mesma área da formação: verdadeiro (1) ou falso (0). Só existe nos arquivos de 2013 em diante."
+
+[[coluna]]
+nome = "texto_data_matricula"
+nome_na_fonte = ["DT_MATRICULA"]
+tipo = "string"
+descricao = "Data de matrícula do discente no programa, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante), dois formatos na mesma coluna. Fica como texto porque o motor de conversão ainda não lê esses formatos."
+
+[[coluna]]
+nome = "possui_vinculo_producao"
+nome_na_fonte = ["IN_TCC_COM_VINCULO_PRODUCAO"]
+tipo = "bool"
+verdadeiro = ["SIM"]
+falso = ["NÃO", "NAO"]
+descricao = "Verdadeiro quando o trabalho de conclusão tem vínculo com alguma produção intelectual (SIM na fonte). A fonte só preenche o SIM; sem vínculo a célula vem vazia e o valor é nulo, não falso. Só existe nos arquivos de 2017 em diante."
+
+[[coluna]]
+nome = "codigos_add_producao_vinculo"
+nome_na_fonte = ["ID_ADD_PRODUCAO_VINCULO_CT"]
+tipo = "string"
+descricao = "Identificadores das produções intelectuais vinculadas ao trabalho, separados por barra vertical quando são várias (por exemplo, 27406169 | 27406170). Só existe nos arquivos de 2017 em diante."

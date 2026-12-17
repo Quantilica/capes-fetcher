@@ -1,0 +1,185 @@
+# Contrato de colunas do dataset capes/cursos.
+# Lido por capes_fetcher.lake.contrato(); descreve o CSV de cursos da CAPES (ponto e vírgula,
+# Windows-1252) e o Parquet tipado que o conversor grava, particionado por ano.
+
+[dataset]
+id = "cursos"
+contract_version = 2
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "ano_base"
+nome_na_fonte = ["AN_BASE"]
+tipo = "int32"
+separador_decimal = ","
+unidade = "ano"
+chave_cruzamento = true
+descricao = "Ano-base das atividades declaradas pelo programa à CAPES, com quatro dígitos. É também a origem da partição `ano` do lake."
+
+[[coluna]]
+nome = "nome_grande_area"
+nome_na_fonte = ["NM_GRANDE_AREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar)."
+
+[[coluna]]
+nome = "nome_area_conhecimento"
+nome_na_fonte = ["NM_AREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Nome da área de conhecimento do programa, na tabela de áreas do conhecimento da CAPES."
+
+[[coluna]]
+nome = "nome_subarea_conhecimento"
+nome_na_fonte = ["NM_SUBAREA_CONHECIMENTO"]
+tipo = "string"
+descricao = "Nome da subárea de conhecimento do programa; a fonte usa NÃO SE APLICA quando não há."
+
+[[coluna]]
+nome = "nome_especialidade"
+nome_na_fonte = ["NM_ESPECIALIDADE"]
+tipo = "string"
+descricao = "Nome da especialidade do conhecimento do programa; a fonte usa NÃO SE APLICA quando não há."
+
+[[coluna]]
+nome = "codigo_area_avaliacao"
+nome_na_fonte = ["CD_AREA_AVALIACAO"]
+tipo = "string"
+descricao = "Código da área de avaliação do programa; número de 1 ou 2 dígitos, guardado como texto."
+
+[[coluna]]
+nome = "nome_area_avaliacao"
+nome_na_fonte = ["NM_AREA_AVALIACAO"]
+tipo = "string"
+descricao = "Nome da área de avaliação do programa, a que a CAPES o vincula para fins de avaliação."
+
+[[coluna]]
+nome = "codigo_ies"
+nome_na_fonte = ["CD_ENTIDADE_CAPES"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código da instituição de ensino superior (IES) na CAPES, com 8 dígitos."
+
+[[coluna]]
+nome = "codigo_ies_emec"
+nome_na_fonte = ["CD_ENTIDADE_EMEC"]
+tipo = "string"
+descricao = "Código da instituição no cadastro e-MEC do Ministério da Educação; número de 1 a 7 dígitos, e a fonte usa NI quando não há."
+
+[[coluna]]
+nome = "sigla_ies"
+nome_na_fonte = ["SG_ENTIDADE_ENSINO"]
+tipo = "string"
+descricao = "Sigla da instituição de ensino superior do programa, como a fonte publica (pode trazer o campus, como UNESP/ARAR)."
+
+[[coluna]]
+nome = "nome_ies"
+nome_na_fonte = ["NM_ENTIDADE_ENSINO"]
+tipo = "string"
+descricao = "Nome da instituição de ensino superior do programa."
+
+[[coluna]]
+nome = "status_juridico"
+nome_na_fonte = ["CS_STATUS_JURIDICO"]
+tipo = "string"
+descricao = "Natureza jurídica da instituição: FEDERAL, ESTADUAL, MUNICIPAL ou PARTICULAR."
+
+[[coluna]]
+nome = "dependencia_administrativa"
+nome_na_fonte = ["DS_DEPENDENCIA_ADMINISTRATIVA"]
+tipo = "string"
+descricao = "Dependência administrativa da instituição: PÚBLICA ou PRIVADA."
+
+[[coluna]]
+nome = "organizacao_academica"
+nome_na_fonte = ["DS_ORGANIZACAO_ACADEMICA"]
+tipo = "string"
+descricao = "Organização acadêmica da instituição (por exemplo, UNIVERSIDADE, FACULDADE, CENTRO UNIVERSITÁRIO); NÃO INFORMADO quando a fonte não a classifica."
+
+[[coluna]]
+nome = "nome_regiao"
+nome_na_fonte = ["NM_REGIAO"]
+tipo = "string"
+descricao = "Nome da região do país onde fica a instituição ou o programa: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE."
+
+[[coluna]]
+nome = "sigla_uf"
+nome_na_fonte = ["SG_UF_PROGRAMA"]
+tipo = "string"
+descricao = "Sigla da unidade da federação onde fica a sede do programa, com 2 letras."
+
+[[coluna]]
+nome = "nome_municipio"
+nome_na_fonte = ["NM_MUNICIPIO_PROGRAMA_IES"]
+tipo = "string"
+descricao = "Nome do município sede do programa, em maiúsculas, como a fonte publica."
+
+[[coluna]]
+nome = "codigo_programa"
+nome_na_fonte = ["CD_PROGRAMA_IES"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do programa de pós-graduação na CAPES, com 13 caracteres (os 8 primeiros são o código da instituição), como 33005010005P4."
+
+[[coluna]]
+nome = "nome_programa"
+nome_na_fonte = ["NM_PROGRAMA_IES"]
+tipo = "string"
+descricao = "Nome do programa de pós-graduação, informado pela instituição e aprovado pelo Ministério da Educação."
+
+[[coluna]]
+nome = "codigo_curso"
+nome_na_fonte = ["CD_CURSO_PPG"]
+tipo = "string"
+chave_cruzamento = true
+descricao = "Código do curso de pós-graduação na CAPES, com 13 ou 14 caracteres (o código do programa mais o grau), como 33004064077D3."
+
+[[coluna]]
+nome = "nome_curso"
+nome_na_fonte = ["NM_CURSO"]
+tipo = "string"
+descricao = "Nome do curso de pós-graduação."
+
+[[coluna]]
+nome = "nome_grau_curso"
+nome_na_fonte = ["NM_GRAU_CURSO"]
+tipo = "string"
+descricao = "Grau acadêmico do curso: MESTRADO, DOUTORADO, MESTRADO PROFISSIONAL ou DOUTORADO PROFISSIONAL."
+
+[[coluna]]
+nome = "conceito_curso"
+nome_na_fonte = ["CD_CONCEITO_CURSO"]
+tipo = "string"
+descricao = "Conceito (nota) do curso na avaliação da CAPES. A fonte diz que vai de 3 a 7 para cursos recomendados, mas também traz 1, 2, A e -1; não há definição oficial de A, e o texto é mantido como veio."
+
+[[coluna]]
+nome = "ano_inicio_previsto"
+nome_na_fonte = ["AN_INICIO_PREVISTO"]
+tipo = "int32"
+separador_decimal = ","
+sentinelas = ["9999"]
+unidade = "ano"
+descricao = "Ano previsto para o início das atividades do curso. Em curso em projeto sem ano informado a fonte grava 9999, que vira nulo aqui."
+
+[[coluna]]
+nome = "situacao_curso"
+nome_na_fonte = ["DS_SITUACAO_CURSO"]
+tipo = "string"
+descricao = "Situação do curso no ano-base: EM FUNCIONAMENTO, EM PROJETO ou EM DESATIVACAO."
+
+[[coluna]]
+nome = "texto_data_situacao_curso"
+nome_na_fonte = ["DT_SITUACAO_CURSO"]
+tipo = "string"
+descricao = "Data de início da situação do curso, como texto no formato da fonte, DDMMMAAAA:HH:MM:SS (por exemplo, 18SEP2012:00:00:00). Fica como texto porque o motor de conversão ainda não lê esse formato; quando ler, a coluna vira `data_situacao_curso` (date)."
+
+[[coluna]]
+nome = "codigo_foto_programa_ies"
+nome_na_fonte = ["ID_ADD_FOTO_PROGRAMA_IES"]
+tipo = "string"
+descricao = "Identificador da \"foto\" (último envio) do programa referente à instituição; em programa em rede, a principal."
+
+[[coluna]]
+nome = "codigo_foto_programa"
+nome_na_fonte = ["ID_ADD_FOTO_PROGRAMA"]
+tipo = "string"
+descricao = "Identificador da \"foto\" (último envio) do programa."

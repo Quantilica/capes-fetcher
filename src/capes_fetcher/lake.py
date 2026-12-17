@@ -1,4 +1,18 @@
-"""Universal Hive Parquet Lake converter for capes-fetcher."""
+"""Universal Hive Parquet Lake converter for capes-fetcher.
+
+Each raw CSV (alone or inside a ZIP) lands in ``<lake>/capes/<dataset_id>/ano=<ano>/``,
+one Parquet per member and year; the dataset is the first-level folder of the raw tree
+(``teses``, ``programas`` or ``cursos``) and the year comes from the year column of each
+row (``ano_base``).
+
+The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
+contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
+:func:`contrato`: it names the lake columns, matches them to the CSV headers of every era
+(``nome_na_fonte``, including the historical synonyms the converter used to rename) and
+says how each one is parsed. A column present in only some eras is null in the others. A
+CSV column the contract does not declare is an error; so is a value that does not parse,
+beyond the contract's tolerance.
+"""
 
 from __future__ import annotations
 
@@ -8,18 +22,21 @@ import logging
 import os
 import re
 import tempfile
-import unicodedata
 import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
+from functools import cache
+from importlib import resources
 from pathlib import Path
 from typing import IO, cast
 
 try:
     import polars as pl
     from quantilica.analytics.lake import ConvertResult, LakeWriter, output_id
+    from quantilica.analytics.schema import DataContract, fold_name
     from quantilica.core.lake import (
+        SCHEMA_VERSION,
         DatasetDescriptor,
         Planned,
         composite_file_key,
@@ -33,133 +50,65 @@ except ImportError as exc:
         "--index https://index.quantilica.com/simple/"
     ) from exc
 
+from capes_fetcher import __version__
+
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "capes"
 DATASETS = ["teses", "programas", "cursos"]
 
-TESES_SYNONYMS: dict[str, str] = {
-    # Year / base
-    "anobase": "ano_base",
-    "an_base": "ano_base",
-    # Program code / name
-    "codigoprograma": "codigo_programa",
-    "cd_programa": "codigo_programa",
-    "nomeprograma": "nome_programa",
-    "nm_programa": "nome_programa",
-    # Institution code / name / acronym
-    "codigoies": "codigo_ies",
-    "cd_entidade_ensino": "codigo_ies",
-    "cd_entidade_capes": "codigo_ies",
-    "nomeies": "nome_ies",
-    "nm_entidade_ensino": "nome_ies",
-    "siglaies": "sigla_ies",
-    "sg_entidade_ensino": "sigla_ies",
-    # Title
-    "titulotese": "titulo",
-    "titulo_tese": "titulo",
-    "nm_producao": "titulo",
-    "ds_titulo": "titulo",
-    # Author / Student
-    "autor": "autor",
-    "nm_autor": "autor",
-    "nm_discente": "autor",
-    "documentodiscente": "documento_discente",
-    "nr_documento_discente": "documento_discente",
-    # Advisors
-    "orientador": "orientador",
-    "orientador_1": "orientador",
-    "orientador1": "orientador",
-    "nm_orientador": "orientador",
-    "coorientador": "coorientador",
-    "coorientador_1": "coorientador",
-    "coorientador1": "coorientador",
-    "nm_coorientador": "coorientador",
-    # Abstract / Keywords
-    "resumotese": "resumo",
-    # DS_RESUMO e o resumo em portugues; DS_ABSTRACT, o abstract em ingles.
-    "ds_resumo": "resumo",
-    "ds_abstract": "abstract",
-    "palavraschave": "palavras_chave",
-    "ds_palavra_chave": "palavras_chave",
-    # Degree / Level
-    "grauacademico": "grau_academico",
-    "nm_grau_academico": "grau_academico",
-    "nivel": "grau_academico",
-    # Areas of knowledge / evaluation
-    "grandearea": "grande_area",
-    "nm_grande_area_conhecimento": "grande_area",
-    "areaconhecimento": "area_conhecimento",
-    "nm_area_conhecimento": "area_conhecimento",
-    "areaavaliacao": "area_avaliacao",
-    "nm_area_avaliacao": "area_avaliacao",
-    # Dates and links
-    "datadefesa": "data_defesa",
-    "dt_titulacao": "data_defesa",
-    "dt_defesa": "data_defesa",
-    "linktese": "url_texto_completo",
-    "ds_url_texto_completo": "url_texto_completo",
-}
+CONTRACTS_PACKAGE = "capes_fetcher"
+CONTRACTS_DIR = "contratos"
+CONTRACT_SUFFIX = ".columns.toml"
+
+# Nome, no contrato, da coluna do ano-base: em qualquer dataset ela define a particao
+# ``ano`` (o nome na fonte muda por era: ``AnoBase``, ``AN_BASE``).
+ANO_BASE = "ano_base"
 
 
-# Colunas de ano-base de qualquer dataset. Em ``teses`` o nome canonico e
-# ``ano_base`` (ver ``TESES_SYNONYMS``); em ``programas`` e ``cursos`` o nome
-# publicado (``an_base``) e mantido, mas tambem define a particao ``ano``.
-_YEAR_COLUMNS = ("ano_base", "an_base")
+@cache
+def contrato(dataset_id: str) -> DataContract:
+    """Return the packaged column contract of ``dataset_id`` (cached).
 
+    The contract is ``contratos/<dataset_id>.columns.toml`` inside the package,
+    read through :mod:`importlib.resources` so it also works from a wheel.
 
-def _norm_col(col_name: str) -> str:
-    s = unicodedata.normalize("NFKD", col_name)
-    s = s.encode("ascii", "ignore").decode("ascii")
-    return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")
-
-
-def _canonical_rename(
-    columns: Sequence[str], mapping: dict[str, str] | None = None
-) -> dict[str, str]:
-    """Mapa ``coluna original -> nome canonico``, sem colisoes.
-
-    Quando mais de uma coluna do arquivo aponta para o mesmo nome canonico (por
-    exemplo ``CD_ENTIDADE_ENSINO`` e ``CD_ENTIDADE_CAPES`` -> ``codigo_ies``), so a
-    primeira na ordem do dicionario de sinonimos (deterministica, independe da
-    ordem das colunas do arquivo) recebe o nome canonico; as demais mantem o nome
-    normalizado, sem perda de dados e sem ``DuplicateError`` do Polars.
+    Raises:
+        FileNotFoundError: The dataset has no packaged contract.
+        ContratoInvalido: The contract breaks the rules of a typed contract.
     """
-    normed = {c: _norm_col(c) for c in columns}
-    if not mapping:
-        return normed
-    order = {syn: i for i, syn in enumerate(mapping)}
-    by_canon: dict[str, list[str]] = {}
-    for col, norm in normed.items():
-        if norm in mapping:
-            by_canon.setdefault(mapping[norm], []).append(col)
-    result = dict(normed)
-    taken = set(normed.values())
-    for canon, cols in by_canon.items():
-        cols.sort(key=lambda c: order[normed[c]])
-        winner, losers = cols[0], cols[1:]
-        # O nome canonico ja presente no arquivo (ex.: ``autor``) continua valendo.
-        if canon in taken and normed[winner] != canon:
-            losers = cols
-            winner = None
-        if winner is not None:
-            result[winner] = canon
-        if losers:
-            logger.warning(
-                "CAPES: colunas %s apontam para o mesmo campo canonico %r; "
-                "apenas %s foi renomeada",
-                losers + ([winner] if winner else []),
-                canon,
-                winner or "nenhuma",
-            )
-    return result
+    resource = (
+        resources.files(CONTRACTS_PACKAGE)
+        / CONTRACTS_DIR
+        / f"{dataset_id}{CONTRACT_SUFFIX}"
+    )
+    if not resource.is_file():
+        raise FileNotFoundError(
+            f"sem contrato de colunas empacotado para {dataset_id!r}"
+        )
+    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
 
 
-def _canonicalize_columns(
-    df: pl.DataFrame, mapping: dict[str, str] | None = None
-) -> pl.DataFrame:
-    """Normalize column names and map known synonyms to canonical schema."""
-    return df.rename(_canonical_rename(df.columns, mapping))
+def _coluna_ano(columns: Sequence[str], dataset_id: str) -> str | None:
+    """Coluna do CSV que traz o ano-base, pelos nomes na fonte do contrato.
+
+    O casamento ignora caixa, acento e pontuacao, como o do motor; ``None`` quando o
+    arquivo nao tem a coluna (o ano vem do nome do arquivo).
+    """
+    campo = next(f for f in contrato(dataset_id).fields if f.name == ANO_BASE)
+    nomes = {fold_name(n) for n in campo.source_names}
+    return next((c for c in columns if fold_name(c) in nomes), None)
+
+
+def _one_line(exc: BaseException, limit: int = 1500) -> str:
+    """The error message on one line, so a cast failure keeps its column and examples.
+
+    The writer's message for a failed cast lists the columns on the lines after the
+    first; keeping only the first would hide which column broke.
+    """
+    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
+    text = " ".join(parts) if parts else repr(exc)
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 # --- Leitura em streaming ---------------------------------------------------
@@ -404,11 +353,16 @@ def _planejar(
 ) -> _Plano | None:
     """Quadro com a coluna ``ano`` e os anos que o membro grava; ``None`` se vazio.
 
+    A coluna ``ano`` so serve para repartir o quadro: sai antes da gravacao
+    (``_escrever_anos``), porque a particao e o ``ano=`` do caminho.
+
     ``com_digest`` calcula o sha256 do CSV (conferencia de colisao), so quando ha
     anos validos.
     """
-    # Tudo como texto (convencao do lake): o esquema nao depende de quantas
-    # linhas a inferencia viu e codigos nao perdem zeros a esquerda.
+    # Tudo como texto, com o cabecalho cru da fonte: o esquema nao depende de quantas
+    # linhas a inferencia viu, codigos nao perdem zeros a esquerda e os nomes e tipos
+    # finais vem do contrato (``write_polars(contract=...)``), que casa o cabecalho de
+    # cada era com a mesma coluna.
     lf = pl.scan_csv(
         csv_path,
         separator=_detect_separator(csv_path),
@@ -416,15 +370,10 @@ def _planejar(
         encoding="utf8",
     )
     columns = lf.collect_schema().names()
-    rename = _canonical_rename(columns, TESES_SYNONYMS if ds_type == "teses" else None)
-    lf = lf.rename(rename)
     if lf.head(1).collect().height == 0:
         return None
 
-    year_col = next(
-        (c for c in _YEAR_COLUMNS if c in rename.values()),
-        None,
-    )
+    year_col = _coluna_ano(columns, ds_type)
     declared = _declared_year(label, raw_file.name.split("@", 1)[0])
     if year_col is not None:
         # Ano-base por linha: a coluna manda, nao o nome do arquivo. Linha
@@ -540,6 +489,7 @@ class CapesLakeConverter:
                 alias=ds,
                 partition_keys=["ano"],
                 partition_types=partition_types_for(["ano"]),
+                schema_version=SCHEMA_VERSION,
             )
             writers[ds] = LakeWriter(
                 lake_path / self.source_id / ds, descriptor, force=force
@@ -586,8 +536,11 @@ class CapesLakeConverter:
             # interrompido deixa saidas faltando e o bruto e reaberto.
             pendentes: dict[str, LakeWriter] = {}
             for ds, w in candidatos.items():
-                if not force and w.origin_complete(raw_file):
-                    saidas = w.origin_outputs(raw_file) or []
+                # Um Parquet gravado sem o contrato (versao anterior do conversor) ou
+                # com outra ``contract_version`` nao conta: o bruto e reconvertido.
+                versao = contrato(ds).version
+                if not force and w.origin_complete(raw_file, contract_version=versao):
+                    saidas = w.origin_outputs(raw_file, contract_version=versao) or []
                     # Anos ja reivindicados por outro bruto que veio antes na
                     # ordem: a colisao tem de ser conferida (erro ou duplicata),
                     # entao o bruto segue o caminho normal, como sem o pulo.
@@ -685,7 +638,8 @@ class CapesLakeConverter:
                 except Exception as exc:
                     limpo = False
                     res.errors.append(
-                        f"Erro ao converter {label} em {raw_file.name}: {exc}"
+                        f"Erro ao converter {label} em {raw_file.name}: "
+                        f"{_one_line(exc)}"
                     )
                     continue
                 if decisao == "duplicado":
@@ -720,11 +674,11 @@ class CapesLakeConverter:
                             continue
                         declaradas = [output_id({"ano": y}, key) for y in plano.anos]
                     self._escrever_anos(
-                        writer, raw_file, key, plano, label, declaradas, res
+                        writer, ds_type, raw_file, key, plano, label, declaradas, res
                     )
             except Exception as exc:
                 res.errors.append(
-                    f"Erro ao converter {label} em {raw_file.name}: {exc}"
+                    f"Erro ao converter {label} em {raw_file.name}: {_one_line(exc)}"
                 )
 
     @staticmethod
@@ -771,6 +725,7 @@ class CapesLakeConverter:
     @staticmethod
     def _escrever_anos(
         writer: LakeWriter,
+        ds_type: str,
         raw_file: Path,
         key: str,
         plano: _Plano,
@@ -782,7 +737,7 @@ class CapesLakeConverter:
         for year in plano.anos:
             part = plano.lf.filter(
                 pl.col("ano").is_null() if year is None else pl.col("ano") == year
-            )
+            ).drop("ano")
             if year is None:
                 n = part.select(pl.len()).collect().item()
                 logger.warning(
@@ -796,6 +751,8 @@ class CapesLakeConverter:
                 src=raw_file,
                 partitions={"ano": year},
                 file_key_name=key,
+                contract=contrato(ds_type),
+                converter=f"capes-fetcher {__version__}",
                 origin_outputs=declaradas,
             )
             if written.status == "skipped":
