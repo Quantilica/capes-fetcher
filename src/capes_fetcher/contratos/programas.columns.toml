@@ -174,19 +174,11 @@ descricao = "Conceito (nota) do programa na avaliação da CAPES. A fonte diz qu
 
 [[coluna]]
 nome = "ano_inicio_programa"
-nome_na_fonte = ["ANO_INICIO_PROGRAMA"]
+nome_na_fonte = ["ANO_INICIO_PROGRAMA", "AN_INICIO_PROGRAMA"]
 tipo = "int32"
 separador_decimal = ","
 unidade = "ano"
-descricao = "Ano de início do programa, como a fonte o publicava nos arquivos de 2013 a 2016 (coluna ANO_INICIO_PROGRAMA); de 2017 em diante o mesmo dado está em `ano_inicio_programa_desde_2017`."
-
-[[coluna]]
-nome = "ano_inicio_programa_desde_2017"
-nome_na_fonte = ["AN_INICIO_PROGRAMA"]
-tipo = "int32"
-separador_decimal = ","
-unidade = "ano"
-descricao = "Ano de início do programa, como a fonte o publica nos arquivos de 2017 em diante (coluna AN_INICIO_PROGRAMA); nos de 2013 a 2016 o dado está em `ano_inicio_programa`."
+descricao = "Ano de início do programa. A fonte chama a coluna ANO_INICIO_PROGRAMA nos arquivos de 2013 a 2016 e AN_INICIO_PROGRAMA de 2017 em diante; um arquivo não traz as duas."
 
 [[coluna]]
 nome = "anos_inicio_cursos"
@@ -201,10 +193,11 @@ tipo = "string"
 descricao = "Situação do programa no ano-base: EM FUNCIONAMENTO ou EM DESATIVACAO."
 
 [[coluna]]
-nome = "texto_data_situacao_programa"
+nome = "data_hora_situacao_programa"
 nome_na_fonte = ["DT_SITUACAO_PROGRAMA"]
-tipo = "string"
-descricao = "Data de início da situação do programa, como texto no formato da fonte, DDMMMAAAA:HH:MM:SS (por exemplo, 01NOV2011:00:00:00). Fica como texto porque o motor de conversão ainda não lê esse formato; quando ler, a coluna vira `data_situacao_programa` (date)."
+tipo = "timestamp"
+formato = "sas"
+descricao = "Data e hora de início da situação do programa, no formato SAS da fonte (DDMMMAAAA:HH:MM:SS, como 01NOV2011:00:00:00). Quase todas as linhas têm hora zero; poucas têm hora diferente de zero, por isso a coluna é um instante."
 
 [[coluna]]
 nome = "codigo_foto_programa_ies"

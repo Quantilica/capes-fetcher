@@ -167,10 +167,11 @@ tipo = "string"
 descricao = "Situação do curso no ano-base: EM FUNCIONAMENTO, EM PROJETO ou EM DESATIVACAO."
 
 [[coluna]]
-nome = "texto_data_situacao_curso"
+nome = "data_hora_situacao_curso"
 nome_na_fonte = ["DT_SITUACAO_CURSO"]
-tipo = "string"
-descricao = "Data de início da situação do curso, como texto no formato da fonte, DDMMMAAAA:HH:MM:SS (por exemplo, 18SEP2012:00:00:00). Fica como texto porque o motor de conversão ainda não lê esse formato; quando ler, a coluna vira `data_situacao_curso` (date)."
+tipo = "timestamp"
+formato = "sas"
+descricao = "Data e hora de início da situação do curso, no formato SAS da fonte (DDMMMAAAA:HH:MM:SS, como 18SEP2012:00:00:00). Quase todas as linhas têm hora zero; poucas têm hora diferente de zero, por isso a coluna é um instante."
 
 [[coluna]]
 nome = "codigo_foto_programa_ies"

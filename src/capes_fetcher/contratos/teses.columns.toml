@@ -2,12 +2,14 @@
 # Lido por capes_fetcher.lake.contrato(); descreve o CSV do catálogo de teses e dissertações
 # (ponto e vírgula, Windows-1252) e o Parquet tipado que o conversor grava, particionado por ano.
 # Há três layouts de cabeçalho: A (1987 a 2012, nomes em CamelCase), B (2013 a 2016) e C (2017 em
-# diante), ambos em maiúsculas com sublinhado; `nome_na_fonte` traz os nomes de todos, inclusive os
-# sinônimos históricos que o conversor antigo reconhecia, e a coluna que só existe em alguns
-# layouts fica nula nos outros.
-# 
-# As datas em texto (`texto_*`) ficam como texto: o motor ainda não lê DD/MM/AAAA HH:MM:SS nem
-# DDMMMAAAA:HH:MM:SS.
+# diante), ambos em maiúsculas com sublinhado. Cada conceito é uma só coluna: `nome_na_fonte` traz
+# os nomes de todos os layouts, inclusive os sinônimos que o conversor antigo reconhecia, e a coluna
+# que só existe em alguns layouts fica nula nos outros. Um arquivo com dois nomes da mesma coluna
+# falha na conversão.
+#
+# As datas (`texto_data_*`) ficam como texto: cada uma mistura formatos entre as eras
+# (DD/MM/AAAA, DD/MM/AAAA HH:MM:SS, DDMMMAAAA:HH:MM:SS e, na defesa de 2012, DD/mmm/AA), e o motor lê
+# um formato por coluna.
 
 [dataset]
 id = "teses"
@@ -57,27 +59,15 @@ descricao = "Nome do programa de pós-graduação, informado pela instituição 
 
 [[coluna]]
 nome = "nome_regiao"
-nome_na_fonte = ["NM_REGIAO"]
+nome_na_fonte = ["Regiao", "NM_REGIAO"]
 tipo = "string"
-descricao = "Nome da região do país onde fica a instituição ou o programa: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "nome_regiao_1987_2012"
-nome_na_fonte = ["Regiao"]
-tipo = "string"
-descricao = "Nome da região do país onde fica a instituição ou o programa: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `nome_regiao`."
+descricao = "Nome da região do país onde fica a instituição: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE. A fonte chama a coluna Regiao nos arquivos de 1987 a 2012 e NM_REGIAO de 2013 em diante."
 
 [[coluna]]
 nome = "sigla_uf"
-nome_na_fonte = ["SG_UF_IES"]
+nome_na_fonte = ["Uf", "SG_UF_IES"]
 tipo = "string"
-descricao = "Sigla da unidade da federação da instituição, com 2 letras. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "sigla_uf_1987_2012"
-nome_na_fonte = ["Uf"]
-tipo = "string"
-descricao = "Sigla da unidade da federação da instituição, com 2 letras. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `sigla_uf`."
+descricao = "Sigla da unidade da federação da instituição, com 2 letras. A fonte chama a coluna Uf nos arquivos de 1987 a 2012 e SG_UF_IES de 2013 em diante."
 
 [[coluna]]
 nome = "nome_uf"
@@ -87,39 +77,21 @@ descricao = "Nome da unidade da federação da instituição. Só existe nos arq
 
 [[coluna]]
 nome = "codigo_grande_area"
-nome_na_fonte = ["CD_GRANDE_AREA_CONHECIMENTO"]
+nome_na_fonte = ["GrandeAreaCodigo", "CD_GRANDE_AREA_CONHECIMENTO"]
 tipo = "string"
-descricao = "Código da grande área de conhecimento do programa, com 8 dígitos. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "codigo_grande_area_1987_2012"
-nome_na_fonte = ["GrandeAreaCodigo"]
-tipo = "string"
-descricao = "Código da grande área de conhecimento do programa, com 8 dígitos. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `codigo_grande_area`."
+descricao = "Código da grande área de conhecimento do programa, com 8 dígitos. A fonte chama a coluna GrandeAreaCodigo nos arquivos de 1987 a 2012 e CD_GRANDE_AREA_CONHECIMENTO de 2013 em diante."
 
 [[coluna]]
 nome = "nome_grande_area"
-nome_na_fonte = ["GrandeArea", "NM_GRANDE_AREA_CONHECIMENTO"]
+nome_na_fonte = ["GrandeAreaDescricao", "GrandeArea", "NM_GRANDE_AREA_CONHECIMENTO"]
 tipo = "string"
-descricao = "Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar). Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "nome_grande_area_1987_2012"
-nome_na_fonte = ["GrandeAreaDescricao"]
-tipo = "string"
-descricao = "Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar). Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `nome_grande_area`."
+descricao = "Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar). A fonte chama a coluna GrandeAreaDescricao nos arquivos de 1987 a 2012 e NM_GRANDE_AREA_CONHECIMENTO de 2013 em diante."
 
 [[coluna]]
 nome = "codigo_area_conhecimento"
-nome_na_fonte = ["CD_AREA_CONHECIMENTO"]
+nome_na_fonte = ["AreaConhecimentoCodigo", "CD_AREA_CONHECIMENTO"]
 tipo = "string"
-descricao = "Código da área de conhecimento do programa, com 8 dígitos. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "codigo_area_conhecimento_1987_2012"
-nome_na_fonte = ["AreaConhecimentoCodigo"]
-tipo = "string"
-descricao = "Código da área de conhecimento do programa, com 8 dígitos. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `codigo_area_conhecimento`."
+descricao = "Código da área de conhecimento do programa, com 8 dígitos. A fonte chama a coluna AreaConhecimentoCodigo nos arquivos de 1987 a 2012 e CD_AREA_CONHECIMENTO de 2013 em diante."
 
 [[coluna]]
 nome = "nome_area_conhecimento"
@@ -203,15 +175,9 @@ descricao = "Identificador da linha de pesquisa do programa a que o trabalho est
 
 [[coluna]]
 nome = "nome_linha_pesquisa"
-nome_na_fonte = ["NM_LINHA_PESQUISA"]
+nome_na_fonte = ["LinhaPesquisa", "NM_LINHA_PESQUISA"]
 tipo = "string"
-descricao = "Nome da linha de pesquisa do programa a que o trabalho está vinculado. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "nome_linha_pesquisa_1987_2012"
-nome_na_fonte = ["LinhaPesquisa"]
-tipo = "string"
-descricao = "Descrição da linha de pesquisa do programa a que o trabalho está vinculado. Coluna dos arquivos de 1987 a 2012; de 2013 em diante o dado está em `nome_linha_pesquisa`."
+descricao = "Nome (nos arquivos de 1987 a 2012, descrição livre) da linha de pesquisa do programa a que o trabalho está vinculado. A fonte chama a coluna LinhaPesquisa nesses arquivos e NM_LINHA_PESQUISA de 2013 em diante."
 
 [[coluna]]
 nome = "codigo_projeto"
@@ -229,25 +195,25 @@ descricao = "Nome do projeto de pesquisa do programa a que o trabalho está vinc
 nome = "texto_data_hora_inicio_area_concentracao"
 nome_na_fonte = ["DH_INICIO_AREA_CONC"]
 tipo = "string"
-descricao = "Data e hora de início da área de concentração, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS nos arquivos de 2013 a 2016 e DDMMMAAAA:HH:MM:SS (como 09JUN2014:00:00:00) de 2017 em diante, ou seja, dois formatos na mesma coluna. Fica como texto porque o motor de conversão ainda não lê esses formatos."
+descricao = "Data e hora de início da área de concentração, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
 
 [[coluna]]
 nome = "texto_data_hora_fim_area_concentracao"
 nome_na_fonte = ["DH_FIM_AREA_CONC"]
 tipo = "string"
-descricao = "Data e hora de fim da área de concentração, como texto no formato da fonte (dois formatos, como em `texto_data_hora_inicio_area_concentracao`); nulo quando a área continua ativa."
+descricao = "Data e hora de fim da área de concentração (nulo quando a área continua ativa), como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
 
 [[coluna]]
 nome = "texto_data_hora_inicio_linha_pesquisa"
 nome_na_fonte = ["DH_INICIO_LINHA"]
 tipo = "string"
-descricao = "Data e hora de início da linha de pesquisa, como texto no formato da fonte (dois formatos, como em `texto_data_hora_inicio_area_concentracao`)."
+descricao = "Data e hora de início da linha de pesquisa, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
 
 [[coluna]]
 nome = "texto_data_hora_fim_linha_pesquisa"
 nome_na_fonte = ["DH_FIM_LINHA"]
 tipo = "string"
-descricao = "Data e hora de fim da linha de pesquisa, como texto no formato da fonte (dois formatos, como em `texto_data_hora_inicio_area_concentracao`); nulo quando a linha continua ativa."
+descricao = "Data e hora de fim da linha de pesquisa (nulo quando a linha continua ativa), como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Há horas diferentes de zero. Fica como texto porque o motor de conversão só lê um formato por coluna."
 
 [[coluna]]
 nome = "cpf_discente"
@@ -290,7 +256,7 @@ descricao = "Identificador do grau acadêmico do discente em 31 de dezembro do a
 nome = "texto_data_defesa"
 nome_na_fonte = ["DataDefesa", "DT_DEFESA", "DT_TITULACAO"]
 tipo = "string"
-descricao = "Data de defesa, que a fonte define como a data da titulação do autor, como texto no formato da fonte: DD/MM/AAAA (1987 a 2012), DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante), três formatos na mesma coluna. Fica como texto porque o motor de conversão ainda não lê esses formatos; quando ler, a coluna vira `data_defesa` (date)."
+descricao = "Data de defesa, que a fonte define como a data da titulação do autor, como texto no formato da fonte. A coluna mistura formatos: DD/MM/AAAA (1987 a 2011), DDMMMAAAA e DD/mmm/AA (como 01FEB2012 e 01/mar/12, no arquivo de 2012), DD/MM/AAAA 00:00:00 (2013 a 2016) e DDMMMAAAA:HH:MM:SS (como 27MAR2024:00:00:00, 2017 em diante). Fica como texto porque o motor de conversão só lê um formato por coluna."
 
 [[coluna]]
 nome = "palavras_chave"
@@ -305,60 +271,32 @@ tipo = "string"
 descricao = "Palavras-chave (keywords) do trabalho, em geral em inglês. Só existe nos arquivos de 2013 em diante."
 
 [[coluna]]
-nome = "numero_volume"
-nome_na_fonte = ["NR_VOLUME"]
+nome = "volume"
+nome_na_fonte = ["Volume", "NR_VOLUME"]
 tipo = "string"
-descricao = "Volume do trabalho depositado na biblioteca. Fica como texto porque a fonte traz algarismos romanos e códigos além de números. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "quantidade_volumes_1987_2012"
-nome_na_fonte = ["Volume"]
-tipo = "int32"
-separador_decimal = ","
 sentinelas = ["-1"]
-unidade = "volumes"
-descricao = "Número de volumes impressos, encadernados e depositados na biblioteca depositária. Coluna dos arquivos de 1987 a 2012; -1 (desconhecido) vira nulo. De 2013 em diante o dado está em `numero_volume`."
+descricao = "Volume do trabalho depositado na biblioteca: nos arquivos de 1987 a 2012 (coluna Volume) é o número de volumes impressos e encadernados; de 2013 em diante (NR_VOLUME) traz também algarismos romanos e códigos além de números, por isso a coluna é texto. -1 (desconhecido) vira nulo."
 
 [[coluna]]
 nome = "quantidade_paginas"
-nome_na_fonte = ["NR_PAGINAS"]
+nome_na_fonte = ["NumeroPaginas", "NR_PAGINAS"]
 tipo = "int64"
-separador_decimal = ","
-unidade = "páginas"
-descricao = "Número de páginas do trabalho. A fonte traz valores absurdos que são mantidos como vieram (como 9999999999 ou datas digitadas no lugar das páginas); por causa deles o tipo é de 64 bits. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "quantidade_paginas_1987_2012"
-nome_na_fonte = ["NumeroPaginas"]
-tipo = "int32"
 separador_decimal = ","
 sentinelas = ["-1"]
 unidade = "páginas"
-descricao = "Número de páginas do trabalho. Coluna dos arquivos de 1987 a 2012; -1 (desconhecido) vira nulo. De 2013 em diante o dado está em `quantidade_paginas`."
+descricao = "Número de páginas do trabalho. A fonte chama a coluna NumeroPaginas nos arquivos de 1987 a 2012 e NR_PAGINAS de 2013 em diante. Traz valores absurdos que são mantidos como vieram (como 9999999999 ou datas digitadas no lugar das páginas); por causa deles o tipo é de 64 bits. -1 (desconhecido) vira nulo."
 
 [[coluna]]
 nome = "descricao_biblioteca_depositaria"
-nome_na_fonte = ["DS_BIBLIOTECA_DEPOSITARIA"]
+nome_na_fonte = ["BibliotecaDepositaria", "DS_BIBLIOTECA_DEPOSITARIA"]
 tipo = "string"
-descricao = "Descrição da biblioteca depositária do trabalho; texto livre, às vezes um endereço da internet, ou NÃO INFORMADO. Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "descricao_biblioteca_depositaria_1987_2012"
-nome_na_fonte = ["BibliotecaDepositaria"]
-tipo = "string"
-descricao = "Descrição da biblioteca depositária do trabalho, em texto livre. Coluna dos arquivos de 1987 a 2012, quase sempre vazia; de 2013 em diante o dado está em `descricao_biblioteca_depositaria`."
+descricao = "Descrição da biblioteca depositária do trabalho, em texto livre (às vezes um endereço da internet, ou NÃO INFORMADO). A fonte chama a coluna BibliotecaDepositaria nos arquivos de 1987 a 2012, onde quase sempre está vazia, e DS_BIBLIOTECA_DEPOSITARIA de 2013 em diante."
 
 [[coluna]]
 nome = "nome_idioma"
-nome_na_fonte = ["NM_IDIOMA"]
+nome_na_fonte = ["Idioma", "NM_IDIOMA"]
 tipo = "string"
-descricao = "Idioma do trabalho, em maiúsculas e sem acento (PORTUGUES, INGLES, ESPANHOL e outros). Só existe nos arquivos de 2013 em diante."
-
-[[coluna]]
-nome = "nome_idioma_1987_2012"
-nome_na_fonte = ["Idioma"]
-tipo = "string"
-descricao = "Idioma do trabalho, com a grafia dos arquivos de 1987 a 2012 (Português, Inglês, Outro); quase sempre vazio. De 2013 em diante o dado está em `nome_idioma`."
+descricao = "Idioma do trabalho. A grafia muda com a era: Português, Inglês e Outro nos arquivos de 1987 a 2012 (coluna Idioma, quase sempre vazia) e PORTUGUES, INGLES, ESPANHOL e outros, em maiúsculas e sem acento, de 2013 em diante (NM_IDIOMA)."
 
 [[coluna]]
 nome = "resumo"
@@ -373,16 +311,10 @@ tipo = "string"
 descricao = "Resumo do trabalho em inglês (abstract). Só existe nos arquivos de 2013 em diante."
 
 [[coluna]]
-nome = "url_do_texto_completo"
-nome_na_fonte = ["LinkTese", "DS_URL_TEXTO_COMPLETO"]
+nome = "url_texto_completo"
+nome_na_fonte = ["URLTextoCompleto", "LinkTese", "DS_URL_TEXTO_COMPLETO"]
 tipo = "string"
-descricao = "Endereço do texto completo do trabalho. Nos arquivos de 2013 em diante todas as linhas trazem um endereço de consulta na Plataforma Sucupira."
-
-[[coluna]]
-nome = "url_do_texto_completo_1987_2012"
-nome_na_fonte = ["URLTextoCompleto"]
-tipo = "string"
-descricao = "Endereço do texto completo do trabalho. Coluna dos arquivos de 1987 a 2012, quase sempre vazia; de 2013 em diante o dado está em `url_do_texto_completo`."
+descricao = "Endereço do texto completo do trabalho. Nos arquivos de 1987 a 2012 (coluna URLTextoCompleto) quase sempre está vazio; de 2013 em diante (DS_URL_TEXTO_COMPLETO) todas as linhas trazem um endereço de consulta na Plataforma Sucupira."
 
 [[coluna]]
 nome = "cpf_orientador_1"
@@ -537,7 +469,7 @@ descricao = "Segundo a fonte, indica se a atuação profissional esperada do con
 nome = "texto_data_matricula"
 nome_na_fonte = ["DT_MATRICULA"]
 tipo = "string"
-descricao = "Data de matrícula do discente no programa, como texto no formato da fonte: DD/MM/AAAA HH:MM:SS (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante), dois formatos na mesma coluna. Fica como texto porque o motor de conversão ainda não lê esses formatos."
+descricao = "Data de matrícula do discente no programa, como texto no formato da fonte: DD/MM/AAAA 00:00:00 (2013 a 2016) e DDMMMAAAA:HH:MM:SS (2017 em diante). Fica como texto porque o motor de conversão só lê um formato por coluna."
 
 [[coluna]]
 nome = "possui_vinculo_producao"

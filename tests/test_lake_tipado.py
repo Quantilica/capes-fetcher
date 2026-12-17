@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from datetime import datetime
 from importlib import resources
 from pathlib import Path
 
@@ -148,7 +149,7 @@ CASES = (
             "codigo_curso": "string",
             "conceito_curso": "string",
             "ano_inicio_previsto": "int32",
-            "texto_data_situacao_curso": "string",
+            "data_hora_situacao_curso": "timestamp[us]",
         },
         first_row={
             "ano_base": 2013,
@@ -157,7 +158,7 @@ CASES = (
             "codigo_ies_emec": "NI",
             "conceito_curso": "A",
             "ano_inicio_previsto": None,  # 9999 é sentinela
-            "texto_data_situacao_curso": "18SEP2012:00:00:00",
+            "data_hora_situacao_curso": datetime(2012, 9, 18),
         },
         nulls=(),
     ),
@@ -189,7 +190,7 @@ CASES = (
             "ano_inicio_programa": 2006,
             "anos_inicio_cursos": "1988/1993",
         },
-        nulls=("ano_inicio_programa_desde_2017", "nome_area_basica"),
+        nulls=("nome_area_basica",),
     ),
     Case(
         key="programas_2017",
@@ -205,17 +206,17 @@ CASES = (
             "SG_ENTIDADE_ENSINO_REDE": '"UFRPE;UFRN;UFC"',  # entre aspas: tem ;
         },
         schema={
-            "ano_inicio_programa_desde_2017": "int32",
+            "ano_inicio_programa": "int32",
             "em_rede": "bool",
             "nome_area_basica": "string",
         },
         first_row={
             "em_rede": False,
-            "ano_inicio_programa_desde_2017": 1997,
+            "ano_inicio_programa": 1997,
             "nome_area_basica": "TECNOLOGIA QUÍMICA",
             "sigla_ies_rede": "UFRPE;UFRN;UFC",
         },
-        nulls=("ano_inicio_programa", "clientela_quadrienal_2017"),
+        nulls=("clientela_quadrienal_2017",),
     ),
     Case(
         key="teses_a",
@@ -238,29 +239,28 @@ CASES = (
         schema={
             "ano_base": "int32",
             "codigo_programa": "string",
-            "sigla_uf_1987_2012": "string",
+            "sigla_uf": "string",
             "cpf_discente": "string",
             "nome_discente": "string",
             "nome_grau_academico": "string",
             "texto_data_defesa": "string",
-            "quantidade_volumes_1987_2012": "int32",
-            "quantidade_paginas_1987_2012": "int32",
+            "volume": "string",
+            "quantidade_paginas": "int64",
             "nome_orientador_1": "string",
         },
         first_row={
             "ano_base": 1987,
             "codigo_programa": "31005012012P1",
-            "sigla_uf_1987_2012": "MG",
+            "sigla_uf": "MG",
             "cpf_discente": "042*****104",
             "nome_grau_academico": "Mestrado",
             "texto_data_defesa": "01/09/1986",
-            "quantidade_volumes_1987_2012": None,  # -1 é sentinela
-            "quantidade_paginas_1987_2012": 150,
+            "volume": None,  # -1 é sentinela
+            "quantidade_paginas": 150,
             "cpf_orientador_1": "(009*****068)",
             "nome_orientador_1": "OLMAR GUTERRES DA SILVEIRA",
-            "sigla_uf": None,
         },
-        nulls=("sigla_uf", "resumo_ingles", "codigo_ies", "quantidade_paginas"),
+        nulls=("nome_uf", "resumo_ingles", "codigo_ies", "codigo_pessoa_discente"),
     ),
     Case(
         key="teses_b",
@@ -291,7 +291,7 @@ CASES = (
             "atua_na_mesma_area": "bool",
             "orientador_participou_banca": "bool",
             "codigo_pessoa_discente": "string",
-            "numero_volume": "string",
+            "volume": "string",
             "quantidade_paginas": "int64",
             "texto_data_defesa": "string",
             "texto_data_hora_inicio_area_concentracao": "string",
@@ -308,12 +308,12 @@ CASES = (
             "nome_orientador_1": "ABEL AUGUSTO CONCEICAO",
             "sigla_uf": "RJ",
             "codigo_subarea_conhecimento": "NA",
-            "numero_volume": "F814c",
+            "volume": "F814c",
             "quantidade_paginas": 9999999999,  # valor absurdo da fonte, mantido
             "resumo": "NO AMBIENTE EMPRESARIAL ATUAL",
             "resumo_ingles": "IN A CURRENT BUSINESS ENVIRONMENT",
         },
-        nulls=("cpf_discente", "sigla_uf_1987_2012", "codigo_ies"),
+        nulls=("cpf_discente", "codigo_ies"),
     ),
     Case(
         key="teses_c",
@@ -343,9 +343,9 @@ CASES = (
             "codigos_add_producao_vinculo": "27406169 | 27406170",
             "atua_na_mesma_area": False,
             "orientador_participou_banca": True,
-            "quantidade_paginas": -1,  # só a coluna de 1987 a 2012 tem sentinela
+            "quantidade_paginas": None,  # -1 é sentinela
         },
-        nulls=("cpf_discente", "sigla_uf_1987_2012"),
+        nulls=("cpf_discente",),
     ),
 )
 CASE_IDS = [c.key for c in CASES]
@@ -465,7 +465,11 @@ SINONIMOS_HISTORICOS = {
     "nome_area_conhecimento": ["areaconhecimento", "nm_area_conhecimento"],
     "nome_area_avaliacao": ["areaavaliacao", "nm_area_avaliacao"],
     "texto_data_defesa": ["datadefesa", "dt_titulacao", "dt_defesa"],
-    "url_do_texto_completo": ["linktese", "ds_url_texto_completo"],
+    "url_texto_completo": [
+        "urltextocompleto",
+        "linktese",
+        "ds_url_texto_completo",
+    ],
 }
 
 
@@ -610,8 +614,8 @@ def test_year_sentinel_and_negative_counts_become_null(tmp_path: Path) -> None:
 
     [parquet] = _parquets(lake, case.dataset_id)
     row = pq.read_table(parquet).to_pylist()[0]
-    assert row["quantidade_volumes_1987_2012"] == 3
-    assert row["quantidade_paginas_1987_2012"] is None
+    assert row["volume"] == "3"
+    assert row["quantidade_paginas"] is None
 
 
 def test_values_that_do_not_parse_fail_with_column_and_examples(
@@ -677,6 +681,176 @@ def test_every_synonym_header_reaches_the_same_column(tmp_path: Path) -> None:
             "O",
         )
         assert row["texto_data_defesa"] == "01/01/2000"
+
+
+# --- one column per concept across eras ----------------------------------------
+
+# conceito -> (cabeçalho do layout A, do layout B/C, valor de A, valor de B/C)
+UNIFICADAS = {
+    "nome_regiao": ("Regiao", "NM_REGIAO", "SUDESTE", "SUL"),
+    "sigla_uf": ("Uf", "SG_UF_IES", "MG", "RS"),
+    "codigo_grande_area": (
+        "GrandeAreaCodigo",
+        "CD_GRANDE_AREA_CONHECIMENTO",
+        "70000000",
+        "40000001",
+    ),
+    "nome_grande_area": (
+        "GrandeAreaDescricao",
+        "NM_GRANDE_AREA_CONHECIMENTO",
+        "CIÊNCIAS HUMANAS",
+        "ENGENHARIAS",
+    ),
+    "codigo_area_conhecimento": (
+        "AreaConhecimentoCodigo",
+        "CD_AREA_CONHECIMENTO",
+        "40205002",
+        "50503022",
+    ),
+    "nome_linha_pesquisa": (
+        "LinhaPesquisa",
+        "NM_LINHA_PESQUISA",
+        "ANTROPOLOGIA",
+        "FÍSICA",
+    ),
+    "descricao_biblioteca_depositaria": (
+        "BibliotecaDepositaria",
+        "DS_BIBLIOTECA_DEPOSITARIA",
+        "UMESP",
+        "CFC",
+    ),
+    "nome_idioma": ("Idioma", "NM_IDIOMA", "Português", "INGLES"),
+    "url_texto_completo": (
+        "URLTextoCompleto",
+        "DS_URL_TEXTO_COMPLETO",
+        "http://a",
+        "http://b",
+    ),
+    "volume": ("Volume", "NR_VOLUME", "2", "XI"),
+    "quantidade_paginas": ("NumeroPaginas", "NR_PAGINAS", "150", "9999999999"),
+}
+
+
+def test_layouts_of_different_eras_fill_the_same_column(tmp_path: Path) -> None:
+    """Um conceito é uma só coluna, com o cabeçalho de qualquer era."""
+    raw = tmp_path / "raw" / "teses"
+    raw.mkdir(parents=True)
+    antigas = [v[0] for v in UNIFICADAS.values()]
+    novas = [v[1] for v in UNIFICADAS.values()]
+    (raw / "teses_2000@20261101.csv").write_text(
+        ";".join(["AnoBase", *antigas])
+        + "\n"
+        + ";".join(["2000", *(v[2] for v in UNIFICADAS.values())])
+        + "\n",
+        "utf-8",
+    )
+    (raw / "teses_2015@20261101.csv").write_text(
+        ";".join(["AN_BASE", *novas])
+        + "\n"
+        + ";".join(["2015", *(v[3] for v in UNIFICADAS.values())])
+        + "\n",
+        "utf-8",
+    )
+
+    result = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert result.errors == []
+    assert result.converted == 2
+    rows = {}
+    for ano in ("2000", "2015"):
+        [parquet] = (tmp_path / "lake" / "capes" / "teses" / f"ano={ano}").glob(
+            "*.parquet"
+        )
+        rows[ano] = pq.read_table(parquet).to_pylist()[0]
+        assert pq.read_schema(parquet).names == [
+            f.name for f in contrato("teses").fields
+        ]
+    for nome, (_, _, antigo, novo) in UNIFICADAS.items():
+        esperado_a = int(antigo) if nome == "quantidade_paginas" else antigo
+        esperado_b = int(novo) if nome == "quantidade_paginas" else novo
+        assert rows["2000"][nome] == esperado_a, nome
+        assert rows["2015"][nome] == esperado_b, nome
+
+
+def test_programs_year_of_start_is_one_column_in_both_layouts(tmp_path: Path) -> None:
+    case_a, case_b = CASES[1], CASES[2]
+    raw = tmp_path / "raw" / "programas"
+    raw.mkdir(parents=True)
+    (raw / case_a.file_name).write_text(case_a.csv, "utf-8")
+    (raw / case_b.file_name).write_text(case_b.csv, "utf-8")
+
+    result = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert result.errors == []
+    anos = {}
+    for ano in ("2013", "2017"):
+        [parquet] = (tmp_path / "lake" / "capes" / "programas" / f"ano={ano}").glob(
+            "*.parquet"
+        )
+        anos[ano] = pq.read_table(parquet).column("ano_inicio_programa")[0].as_py()
+    assert anos == {"2013": 2006, "2017": 1997}
+
+
+@pytest.mark.parametrize(
+    ("dataset_id", "file_name", "header", "row", "colunas"),
+    [
+        (
+            "teses",
+            "teses_2010@20261101.csv",
+            "AnoBase;Regiao;NM_REGIAO",
+            "2010;SUL;SUL",
+            ("Regiao", "NM_REGIAO", "nome_regiao"),
+        ),
+        (
+            "teses",
+            "teses_2014@20261101.csv",
+            "AN_BASE;NumeroPaginas;NR_PAGINAS",
+            "2014;10;10",
+            ("NumeroPaginas", "NR_PAGINAS", "quantidade_paginas"),
+        ),
+        (
+            "programas",
+            "programas_2015@20261101.csv",
+            "AN_BASE;ANO_INICIO_PROGRAMA;AN_INICIO_PROGRAMA",
+            "2015;2000;2000",
+            ("ANO_INICIO_PROGRAMA", "AN_INICIO_PROGRAMA", "ano_inicio_programa"),
+        ),
+    ],
+)
+def test_file_with_two_headers_of_the_same_concept_fails(
+    tmp_path: Path,
+    dataset_id: str,
+    file_name: str,
+    header: str,
+    row: str,
+    colunas: tuple[str, str, str],
+) -> None:
+    """Dois cabeçalhos de eras diferentes no mesmo arquivo são um conflito: o
+    arquivo falha nomeando os dois e a coluna do contrato; nada é gravado."""
+    raw = tmp_path / "raw" / dataset_id
+    raw.mkdir(parents=True)
+    (raw / file_name).write_text(f"{header}\n{row}\n", "utf-8")
+
+    result = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert result.converted == 0
+    [erro] = result.errors
+    assert all(c in erro for c in colunas)
+    assert not list((tmp_path / "lake").rglob("*.parquet"))
+
+
+def test_situation_date_of_courses_is_a_timestamp_with_nonzero_hour(
+    tmp_path: Path,
+) -> None:
+    case = CASES[0]
+    csv = case.csv.replace("18SEP2012:00:00:00", "19JAN2016:11:38:47", 1)
+
+    _, lake = _convert(tmp_path, case, csv=csv)
+
+    [parquet] = _parquets(lake, "cursos")
+    rows = pq.read_table(parquet).to_pylist()
+    assert rows[0]["data_hora_situacao_curso"] == datetime(2016, 1, 19, 11, 38, 47)
+    assert rows[1]["data_hora_situacao_curso"] == datetime(2012, 9, 18)
 
 
 # --- reconversion ------------------------------------------------------------------
