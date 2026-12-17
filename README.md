@@ -55,11 +55,12 @@ quantilica capes convert -i /data/capes --lake /data/lake
 
 O lake de `teses`, `programas` e `cursos` é **tipado**, com nomes descritivos em
 português (`NM_GRAU_CURSO` → `nome_grau_curso`, `SG_UF_PROGRAMA` → `sigla_uf`,
-`CD_CURSO_PPG` → `codigo_curso`). `ano_base` e os anos de início são `int32`, as
-páginas e os volumes são inteiros, os indicadores (`IN_REDE`, `IN_ORIENT_PARTICIPOU_BANCA`...)
+`CD_CURSO_PPG` → `codigo_curso`). `ano_base` e o ano de início do programa são `int32`, as
+páginas são `int64`, a data da situação de cursos e programas é `timestamp`, os indicadores (`IN_REDE`, `IN_ORIENT_PARTICIPOU_BANCA`...)
 são lógicos, e códigos e identificadores continuam texto (zeros à esquerda preservados).
-As datas ainda ficam como texto (colunas `texto_data_*`): os formatos da fonte
-(`DDMMMAAAA:HH:MM:SS` e `DD/MM/AAAA HH:MM:SS`) não têm leitor no motor de conversão.
+As datas de `teses` ainda ficam como texto (colunas `texto_data_*`): cada uma mistura
+formatos entre as eras (`DD/MM/AAAA`, `DD/MM/AAAA HH:MM:SS`, `DDMMMAAAA:HH:MM:SS`) e o motor
+lê um formato por coluna.
 
 Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml`
 empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no
@@ -71,8 +72,10 @@ e a unidade que alimentam a documentação. O conversor o lê por
 viraram nulo por falha de conversão (`quantilica.cast_nulls`).
 
 - Os layouts da fonte mudam com os anos (três em `teses`, dois em `programas`, um em
-  `cursos`): o contrato declara as colunas de todos, e a coluna que o layout de um arquivo
-  não tem fica nula naquele Parquet.
+  `cursos`): cada conceito é uma só coluna, com os cabeçalhos de todos os layouts em
+  `nome_na_fonte` (`Regiao` e `NM_REGIAO` dão `nome_regiao`), e a coluna que o layout de um
+  arquivo não tem fica nula naquele Parquet. Um arquivo com dois cabeçalhos do mesmo conceito
+  falha na conversão.
 - Uma coluna do CSV que o contrato não declara **faz a conversão do arquivo falhar**, com o
   nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de
   reconverter.

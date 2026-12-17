@@ -1,7 +1,7 @@
 {
   "fonte": "capes",
   "dataset": "cursos",
-  "gerado_em": "2026-12-17T11:22:27+00:00",
+  "gerado_em": "2026-12-17T11:36:42+00:00",
   "particoes": [
     "ano"
   ],
@@ -157,9 +157,9 @@
       ]
     },
     {
-      "nome": "texto_data_situacao_curso",
+      "nome": "data_hora_situacao_curso",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ]
     },
     {

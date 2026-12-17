@@ -1,7 +1,7 @@
 {
   "fonte": "capes",
   "dataset": "teses",
-  "gerado_em": "2026-12-17T11:22:27+00:00",
+  "gerado_em": "2026-12-17T11:36:42+00:00",
   "particoes": [
     "ano"
   ],
@@ -49,19 +49,7 @@
       ]
     },
     {
-      "nome": "nome_regiao_1987_2012",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
       "nome": "sigla_uf",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "sigla_uf_1987_2012",
       "tipos": [
         "string"
       ]
@@ -79,31 +67,13 @@
       ]
     },
     {
-      "nome": "codigo_grande_area_1987_2012",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
       "nome": "nome_grande_area",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "nome_grande_area_1987_2012",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
       "nome": "codigo_area_conhecimento",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "codigo_area_conhecimento_1987_2012",
       "tipos": [
         "string"
       ]
@@ -188,12 +158,6 @@
     },
     {
       "nome": "nome_linha_pesquisa",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "nome_linha_pesquisa_1987_2012",
       "tipos": [
         "string"
       ]
@@ -289,15 +253,9 @@
       ]
     },
     {
-      "nome": "numero_volume",
+      "nome": "volume",
       "tipos": [
         "string"
-      ]
-    },
-    {
-      "nome": "quantidade_volumes_1987_2012",
-      "tipos": [
-        "int32"
       ]
     },
     {
@@ -307,31 +265,13 @@
       ]
     },
     {
-      "nome": "quantidade_paginas_1987_2012",
-      "tipos": [
-        "int32"
-      ]
-    },
-    {
       "nome": "descricao_biblioteca_depositaria",
       "tipos": [
         "string"
       ]
     },
     {
-      "nome": "descricao_biblioteca_depositaria_1987_2012",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
       "nome": "nome_idioma",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "nome_idioma_1987_2012",
       "tipos": [
         "string"
       ]
@@ -349,13 +289,7 @@
       ]
     },
     {
-      "nome": "url_do_texto_completo",
-      "tipos": [
-        "string"
-      ]
-    },
-    {
-      "nome": "url_do_texto_completo_1987_2012",
+      "nome": "url_texto_completo",
       "tipos": [
         "string"
       ]
@@ -523,5 +457,5 @@
       ]
     }
   ],
-  "arquivos": 3
+  "arquivos": 4
 }

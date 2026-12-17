@@ -68,7 +68,7 @@ Cadastro anual dos cursos que compõem os programas de pós-graduação stricto 
 
 ## Variáveis
 
-A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". Colunas de data e hora ficam como texto (prefixo `texto_`), porque os formatos da fonte (`DDMMMAAAA:HH:MM:SS` e `DD/MM/AAAA HH:MM:SS`) ainda não têm leitor no motor de conversão. A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
+A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_hora_situacao_curso` é um instante (formato SAS `DDMMMAAAA:HH:MM:SS` na fonte). A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -97,17 +97,17 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.tom
 | `conceito_curso` | `CD_CONCEITO_CURSO` | texto | Conceito (nota) do curso na avaliação da CAPES. A fonte diz que vai de 3 a 7 para cursos recomendados, mas também traz 1, 2, A e -1; não há definição oficial de A, e o texto é mantido como veio. | — | — |
 | `ano_inicio_previsto` | `AN_INICIO_PREVISTO` | inteiro | Ano previsto para o início das atividades do curso. Em curso em projeto sem ano informado a fonte grava 9999, que vira nulo aqui. | ano | — |
 | `situacao_curso` | `DS_SITUACAO_CURSO` | texto | Situação do curso no ano-base: EM FUNCIONAMENTO, EM PROJETO ou EM DESATIVACAO. | — | — |
-| `texto_data_situacao_curso` | `DT_SITUACAO_CURSO` | texto | Data de início da situação do curso, como texto no formato da fonte, DDMMMAAAA:HH:MM:SS (por exemplo, 18SEP2012:00:00:00). Fica como texto porque o motor de conversão ainda não lê esse formato; quando ler, a coluna vira `data_situacao_curso` (date). | — | — |
+| `data_hora_situacao_curso` | `DT_SITUACAO_CURSO` | data e hora | Data e hora de início da situação do curso, no formato SAS da fonte (DDMMMAAAA:HH:MM:SS, como 18SEP2012:00:00:00). Quase todas as linhas têm hora zero; poucas têm hora diferente de zero, por isso a coluna é um instante. | — | — |
 | `codigo_foto_programa_ies` | `ID_ADD_FOTO_PROGRAMA_IES` | texto | Identificador da "foto" (último envio) do programa referente à instituição; em programa em rede, a principal. | — | — |
 | `codigo_foto_programa` | `ID_ADD_FOTO_PROGRAMA` | texto | Identificador da "foto" (último envio) do programa. | — | — |
 
 ## No lake
 
 - Dataset `capes/cursos`, particionado por `ano`, um Parquet por arquivo de origem.
-- O Parquet é tipado (veja a tabela Variáveis): `ano_base` e `ano_inicio_previsto` são inteiros; o resto é texto, inclusive os códigos (sem perda de zeros à esquerda), o conceito e a data da situação.
+- O Parquet é tipado (veja a tabela Variáveis): `ano_base` e `ano_inicio_previsto` são inteiros, `data_hora_situacao_curso` é um instante (`timestamp`); o resto é texto, inclusive os códigos (sem perda de zeros à esquerda) e o conceito.
 - O CSV é lido em UTF-8 e, se não for UTF-8 válido, em Windows-1252 (todos os arquivos conferidos caíram no segundo caso).
 - Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/cursos.columns.toml`), que também guarda o nome de cada coluna na fonte (`NM_GRAU_CURSO` vira `nome_grau_curso`, `SG_UF_PROGRAMA` vira `sigla_uf`, `CD_CURSO_PPG` vira `codigo_curso`). Uma coluna nova na fonte faz a conversão do arquivo falhar, com o nome da coluna na mensagem, até o contrato declará-la.
-- Nulos: `AN_INICIO_PREVISTO` = `9999` vira nulo, por sentinela declarada no contrato (485 das 79.989 linhas dos 12 anos do lake anterior). Os 79.989 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão (varredura integral, conferida em 2026-12-17).
+- Nulos: `AN_INICIO_PREVISTO` = `9999` vira nulo, por sentinela declarada no contrato (485 das 79.989 linhas dos 12 anos do lake anterior). Os 79.989 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão, datas incluídas (varredura integral, conferida em 2026-12-17).
 - A partição `ano` vem da coluna do ano-base (`ano_base`) de cada linha; o ano do nome do arquivo só vale quando o arquivo não tem essa coluna, e então ele precisa ser único, senão o arquivo falha na conversão. Se o nome e a coluna divergem, vale a coluna e a conversão avisa. Se dois arquivos cobrem exatamente os mesmos anos, o de conteúdo idêntico é ignorado com aviso e o de conteúdo diferente gera erro; essa checagem vale dentro de uma única execução de conversão.
 - O esquema de referência (`cursos.schema.json`) tem 28 colunas, gerado de uma conversão de ensaio de um arquivo de 2013 (cursos tem um só layout).
 
@@ -119,7 +119,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.tom
 - **`ano_inicio_previsto` nulo.** A fonte grava `9999` (ano não informado) em cursos em projeto; o lake converte esse valor em nulo (485 linhas em 12 anos). O menor ano é 1931.
 - **Conceito.** `conceito_curso` é texto: além de 3 a 7, o lake traz `1`, `2`, `-1` e `A` (1.040 linhas). Não foi achada definição oficial de `A` nem de `-1`.
 - **Cursos em projeto.** `situacao_curso = EM PROJETO` (242 cursos em 2024) são cursos ainda não iniciados; exclua-os para contar cursos em funcionamento.
-- **Data da situação concentrada.** Na amostra de 2024, 2.533 de 7.488 cursos têm `texto_data_situacao_curso = 18SEP2012:00:00:00` (texto no formato `DDMMMAAAA:HH:MM:SS`, com mês em inglês; converta com `str.strptime` e `%d%b%Y:%H:%M:%S`); a fonte só diz que é a data de início da situação, por isso não a use como data de criação do curso.
+- **Data da situação concentrada.** Na amostra de 2024, 2.533 de 7.488 cursos têm `data_hora_situacao_curso = 2012-09-18 00:00:00`; a fonte só diz que é a data de início da situação, por isso não a use como data de criação do curso. A coluna é um instante porque poucas linhas (6 em 79.989) têm hora diferente de zero; as demais vêm à meia-noite.
 - **Códigos são texto.** `codigo_area_avaliacao` (`07`), `codigo_ies_emec` (pode vir `NI`) e os demais códigos e identificadores ficam como texto; não os converta para número.
 - **Chave.** `codigo_curso` é único por arquivo nas amostras de 2013, 2021 e 2024.
 

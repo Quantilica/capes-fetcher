@@ -12,11 +12,10 @@ dataset:
   unidade: um programa de pós-graduação stricto sensu em um ano-base
   granularidade: {espacial: município sede do programa (com UF e região), temporal: ano-base}
   formato_bruto: "CSV por ano-base, separador ponto e vírgula, texto em Windows-1252 (nenhum arquivo conferido é UTF-8), uma linha de cabeçalho"
-  lake: {estado: convertido, particoes: [ano], chave: [ano, codigo_programa], colunas: 34}
+  lake: {estado: convertido, particoes: [ano], chave: [ano, codigo_programa], colunas: 33}
   unidades_de_medida:
     ano_base: ano
     ano_inicio_programa: ano
-    ano_inicio_programa_desde_2017: ano
   dados_pessoais: nenhum
   eras:
     - {desde: "2013-01", mudanca: "Primeiro layout (32 colunas): ano de início do programa em ANO_INICIO_PROGRAMA e coluna DS_CLIENTELA_QUADRIENAL_2017 (participação na Avaliação Quadrienal 2017)"}
@@ -49,8 +48,8 @@ Cadastro anual dos programas de pós-graduação stricto sensu reconhecidos no p
 | Estado no lake | convertido |
 | Partições | `ano` |
 | Chave | `ano`, `codigo_programa` |
-| Colunas | 34 |
-| Unidades de medida | `ano_base`: ano; `ano_inicio_programa`: ano; `ano_inicio_programa_desde_2017`: ano |
+| Colunas | 33 |
+| Unidades de medida | `ano_base`: ano; `ano_inicio_programa`: ano |
 | Dados pessoais | nenhum |
 | Eras | 2013-01: Primeiro layout (32 colunas): ano de início do programa em ANO_INICIO_PROGRAMA e coluna DS_CLIENTELA_QUADRIENAL_2017 (participação na Avaliação Quadrienal 2017); 2017-01: Segundo layout (32 colunas): ANO_INICIO_PROGRAMA passa a AN_INICIO_PROGRAMA, entra NM_AREA_BASICA e sai DS_CLIENTELA_QUADRIENAL_2017 |
 | Revisado em | 2026-11-09 |
@@ -67,11 +66,11 @@ Cadastro anual dos programas de pós-graduação stricto sensu reconhecidos no p
 - Unidade de análise: um programa em um ano-base. Programas em rede aparecem uma vez, sob a instituição principal; as demais ficam em `sigla_ies_rede`.
 - Cobertura anunciada pela fonte: 2013 a 2024, em três pacotes. Número de programas, pelo metadado oficial: 3.568 em 2013, 3.765 em 2014, 3.946 em 2015, 4.186 em 2016, 4.709 em 2021, 4.594 em 2022, 4.659 em 2023 e 4.635 em 2024. Nos arquivos de 2013, 2021 e 2024 as linhas conferem com esses números (3.568, 4.709 e 4.635).
 - Cada linha é uma "foto" do programa: a fonte explica que só a última imagem homologada de cada programa vale para a avaliação e que programas podem retificar dados depois.
-- Eras: veja o cabeçalho. O arquivo de 2013 tem `ano_inicio_programa` e `clientela_quadrienal_2017`; os de 2021 e 2024 têm `ano_inicio_programa_desde_2017` e `nome_area_basica` (a coluna que a era não tem fica nula). Os arquivos de 2014 a 2016 têm o mesmo cabeçalho que o de 2013, e os de 2017 a 2024 o mesmo que o de 2021 (cabeçalhos conferidos na listagem do bruto).
+- Eras: veja o cabeçalho. O arquivo de 2013 tem `clientela_quadrienal_2017` e os de 2021 e 2024 têm `nome_area_basica` (a coluna que a era não tem fica nula). Os arquivos de 2014 a 2016 têm o mesmo cabeçalho que o de 2013, e os de 2017 a 2024 o mesmo que o de 2021 (cabeçalhos conferidos na listagem do bruto).
 
 ## Variáveis
 
-A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". Colunas de data e hora ficam como texto (prefixo `texto_`), porque os formatos da fonte (`DDMMMAAAA:HH:MM:SS` e `DD/MM/AAAA HH:MM:SS`) ainda não têm leitor no motor de conversão. A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição. Os layouts são P1 (2013 a 2016) e P2 (2017 em diante).
+A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_hora_situacao_programa` é um instante (formato SAS `DDMMMAAAA:HH:MM:SS` na fonte). Os layouts são P1 (2013 a 2016) e P2 (2017 em diante). A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -101,11 +100,10 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.
 | `nome_programa_idioma` | `NM_PROGRAMA_IDIOMA` | texto | Nome do programa em outro idioma, em geral o inglês, informado pela instituição. | — | — |
 | `nome_grau_programa` | `NM_GRAU_PROGRAMA` | texto | Graus que o programa oferece, como a fonte publica (por exemplo, MESTRADO, MESTRADO/DOUTORADO, MESTRADO PROFISSIONAL). | — | — |
 | `conceito_programa` | `CD_CONCEITO_PROGRAMA` | texto | Conceito (nota) do programa na avaliação da CAPES. A fonte diz que vai de 3 a 7 para programas recomendados, mas também traz 1, 2 e A; não há definição oficial de A, e o texto é mantido como veio. | — | — |
-| `ano_inicio_programa` | `ANO_INICIO_PROGRAMA` | inteiro | Ano de início do programa, como a fonte o publicava nos arquivos de 2013 a 2016 (coluna ANO_INICIO_PROGRAMA); de 2017 em diante o mesmo dado está em `ano_inicio_programa_desde_2017`. | ano | — |
-| `ano_inicio_programa_desde_2017` | `AN_INICIO_PROGRAMA` | inteiro | Ano de início do programa, como a fonte o publica nos arquivos de 2017 em diante (coluna AN_INICIO_PROGRAMA); nos de 2013 a 2016 o dado está em `ano_inicio_programa`. | ano | — |
+| `ano_inicio_programa` | `ANO_INICIO_PROGRAMA` / `AN_INICIO_PROGRAMA` | inteiro | Ano de início do programa. A fonte chama a coluna ANO_INICIO_PROGRAMA nos arquivos de 2013 a 2016 e AN_INICIO_PROGRAMA de 2017 em diante; um arquivo não traz as duas. | ano | — |
 | `anos_inicio_cursos` | `AN_INICIO_CURSO` | texto | Ano de início do curso do programa, como texto: um ano (1988) ou o par dos anos de início do mestrado e do doutorado separados por barra (1988/1993). Fica como texto por causa do par. | — | — |
 | `situacao_programa` | `DS_SITUACAO_PROGRAMA` | texto | Situação do programa no ano-base: EM FUNCIONAMENTO ou EM DESATIVACAO. | — | — |
-| `texto_data_situacao_programa` | `DT_SITUACAO_PROGRAMA` | texto | Data de início da situação do programa, como texto no formato da fonte, DDMMMAAAA:HH:MM:SS (por exemplo, 01NOV2011:00:00:00). Fica como texto porque o motor de conversão ainda não lê esse formato; quando ler, a coluna vira `data_situacao_programa` (date). | — | — |
+| `data_hora_situacao_programa` | `DT_SITUACAO_PROGRAMA` | data e hora | Data e hora de início da situação do programa, no formato SAS da fonte (DDMMMAAAA:HH:MM:SS, como 01NOV2011:00:00:00). Quase todas as linhas têm hora zero; poucas têm hora diferente de zero, por isso a coluna é um instante. | — | — |
 | `codigo_foto_programa_ies` | `ID_ADD_FOTO_PROGRAMA_IES` | texto | Identificador da "foto" (último envio) do programa referente à instituição; em programa em rede, a principal. | — | — |
 | `codigo_foto_programa` | `ID_ADD_FOTO_PROGRAMA` | texto | Identificador da "foto" (último envio) do programa. | — | — |
 | `clientela_quadrienal_2017` | `DS_CLIENTELA_QUADRIENAL_2017` | texto | Clientela do programa na avaliação quadrienal de 2017, como a fonte publica (por exemplo, AVALIAÇÃO, ACOMPANHAMENTO, NÃO). Só existe nos arquivos de 2013 a 2016; depois fica nulo. | — | — |
@@ -113,21 +111,22 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.
 ## No lake
 
 - Dataset `capes/programas`, particionado por `ano`, um Parquet por arquivo de origem.
-- O Parquet é tipado (veja a tabela Variáveis): `ano_base` e os dois anos de início do programa são inteiros, `em_rede` é lógico (`SIM`/`NÃO` na fonte); o resto é texto, inclusive os códigos (sem perda de zeros à esquerda), o conceito e a data da situação.
+- O Parquet é tipado (veja a tabela Variáveis): `ano_base` e `ano_inicio_programa` são inteiros, `em_rede` é lógico (`SIM`/`NÃO` na fonte) e `data_hora_situacao_programa` é um instante (`timestamp`); o resto é texto, inclusive os códigos (sem perda de zeros à esquerda) e o conceito.
 - O CSV é lido em UTF-8 e, se não for UTF-8 válido, em Windows-1252 (todos os arquivos conferidos caíram no segundo caso).
 - Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/programas.columns.toml`), que também guarda o nome de cada coluna na fonte (`NM_MODALIDADE_PROGRAMA` vira `nome_modalidade_programa`, `SG_UF_PROGRAMA` vira `sigla_uf`, `IN_REDE` vira o lógico `em_rede`). Uma coluna nova na fonte faz a conversão do arquivo falhar, com o nome da coluna na mensagem, até o contrato declará-la.
-- A coluna do ano de início do programa tem um nome em cada era e continua com dois nomes no lake: `ano_inicio_programa` (de `ANO_INICIO_PROGRAMA`, 2013 a 2016) e `ano_inicio_programa_desde_2017` (de `AN_INICIO_PROGRAMA`). Cada uma fica nula nos anos da outra.
+- A coluna do ano de início do programa tem um nome em cada era na fonte (`ANO_INICIO_PROGRAMA`, 2013 a 2016, e `AN_INICIO_PROGRAMA`, de 2017 em diante) e é uma só no lake, `ano_inicio_programa`. Um arquivo que traga as duas falha na conversão, nomeando as duas.
 - Os 51.901 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão (varredura integral, conferida em 2026-12-17).
 - A partição `ano` vem da coluna do ano-base (`ano_base`) de cada linha; o ano do nome do arquivo só vale quando o arquivo não tem essa coluna, e então ele precisa ser único, senão o arquivo falha na conversão. Se o nome e a coluna divergem, vale a coluna e a conversão avisa. Se dois arquivos cobrem exatamente os mesmos anos, o de conteúdo idêntico é ignorado com aviso e o de conteúdo diferente gera erro; essa checagem vale dentro de uma única execução de conversão.
-- O esquema de referência (`programas.schema.json`) tem 34 colunas, gerado de uma conversão de ensaio de um arquivo de cada layout (2013 e 2017).
+- O esquema de referência (`programas.schema.json`) tem 33 colunas, gerado de uma conversão de ensaio de um arquivo de cada layout (2013 e 2017).
 
 ## Cuidados de uso
 
-- **A coluna do ano de início muda de nome.** Para uma série de 2013 a 2024, use `pl.coalesce("ano_inicio_programa", "ano_inicio_programa_desde_2017")` (as duas são inteiras). Evidência: esquemas de 2013 e 2021 (2026-11-09, versão 0.3.0).
+- **Ano de início.** `ano_inicio_programa` junta as duas colunas da fonte (`ANO_INICIO_PROGRAMA` até 2016 e `AN_INICIO_PROGRAMA` de 2017 em diante), sem `coalesce`. Evidência: esquemas de 2013 e 2021 (2026-11-09, versão 0.3.0).
 - **Um programa aparece em todos os anos em que existiu.** Para contar programas, filtre por um ano; somar linhas de vários anos conta o mesmo programa várias vezes.
 - **Programas em rede.** O programa conta sob a instituição principal; `sigla_ies_rede` lista as demais (separadas por `;` quando são várias). Em 2024, 157 dos 4.635 programas são em rede (`em_rede = true`).
 - **Conceito.** `conceito_programa` é texto: a fonte diz que a nota varia de 3 a 7, mas o lake traz também `1`, `2` e `A` (995 linhas). Não foi achada definição oficial de `A`.
-- **Data em texto no formato `28AUG2019:00:00:00`.** `texto_data_situacao_programa` fica como texto. Converta com `str.strptime` usando o formato `%d%b%Y:%H:%M:%S` e meses em inglês.
+- **Data da situação.** `data_hora_situacao_programa` é um instante (a fonte escreve `28AUG2019:00:00:00`); 18 das 51.901 linhas têm hora diferente de zero, e as demais vêm à meia-noite.
+- **`anos_inicio_cursos` é texto.** Traz um ano (`1988`) ou o par dos anos de início do mestrado e do doutorado (`1988/1993`).
 - **`anos_inicio_cursos` é texto.** Traz um ano (`1988`) ou o par dos anos de início do mestrado e do doutorado (`1988/1993`).
 - **`codigo_ies_emec` pode vir `NI`.** Não use como número.
 - **Chave.** `codigo_programa` é único por ano nas amostras de 2013, 2021 e 2024 (3.568, 4.709 e 4.635 linhas, uma por código).
