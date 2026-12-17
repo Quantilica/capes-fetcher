@@ -1,7 +1,7 @@
 {
   "fonte": "capes",
   "dataset": "teses",
-  "gerado_em": "2026-12-17T11:59:15+00:00",
+  "gerado_em": "2026-12-17T12:24:49+00:00",
   "particoes": [
     "ano"
   ],
@@ -235,9 +235,9 @@
       ]
     },
     {
-      "nome": "texto_data_defesa",
+      "nome": "data_hora_defesa",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ]
     },
     {

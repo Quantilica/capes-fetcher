@@ -59,10 +59,9 @@ português (`NM_GRAU_CURSO` → `nome_grau_curso`, `SG_UF_PROGRAMA` → `sigla_u
 páginas são `int64`, a data da situação de cursos e programas é `timestamp`, os indicadores (`IN_REDE`, `IN_ORIENT_PARTICIPOU_BANCA`...)
 são lógicos, e códigos e identificadores continuam texto (zeros à esquerda preservados).
 As datas de situação de cursos e programas são `timestamp`; em `teses`, a matrícula é `date` e
-o início e o fim de área e de linha são `timestamp`, com uma lista de formatos no contrato (um
-por era: `DD/MM/AAAA HH:MM:SS` e `DDMMMAAAA:HH:MM:SS`). Só a data de defesa
-(`texto_data_defesa`) fica como texto: mistura `01/mar/12` (2012) com formatos de data e instante,
-e 7 linhas têm hora real, que não pode virar `date`.
+a defesa e o início e o fim de área e de linha são `timestamp`, com uma lista de formatos no
+contrato (um por forma que a fonte usa: `DD/MM/AAAA [HH:MM:SS]`, `DD/mmm/AA` e
+`DDMMMAAAA[:HH:MM:SS]`). Nenhuma data fica como texto.
 
 Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml`
 empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no
