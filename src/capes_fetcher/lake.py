@@ -7,11 +7,11 @@ row (``ano_base``).
 
 The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
 contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
-:func:`contrato`: it names the lake columns, matches them to the CSV headers of every era
-(``nome_na_fonte``, including the historical synonyms the converter used to rename) and
-says how each one is parsed. A column present in only some eras is null in the others. A
-CSV column the contract does not declare is an error; so is a value that does not parse,
-beyond the contract's tolerance.
+:func:`contrato`: it names the lake columns, matches them to the CSV headers of every
+era (``nome_na_fonte``, including the historical synonyms the converter used to
+rename) and says how each one is parsed. A column present in only some eras is null in
+the others. A CSV column the contract does not declare is an error; so is a value that
+does not parse, beyond the contract's tolerance.
 """
 
 from __future__ import annotations
