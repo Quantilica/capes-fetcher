@@ -7,10 +7,8 @@
 # que só existe em alguns layouts fica nula nos outros. Um arquivo com dois nomes da mesma coluna
 # falha na conversão.
 #
-# As datas de matrícula e as de início e fim de área e linha são `date`/`timestamp` com uma lista de
-# formatos (um por era). A defesa (`texto_data_defesa`) fica como texto: mistura DD/MM/AAAA, DDMMMAAAA,
-# DD/mmm/AA (2012) e DD/MM/AAAA HH:MM:SS, e 7 linhas têm hora real (01:00:00, efeito de horário de
-# verão); como `date` essas 7 virariam nulo e como `timestamp` o DD/mmm/AA não é lido.
+# As datas de matrícula, de defesa e as de início e fim de área e linha são `date`/`timestamp` com uma
+# lista de formatos (um por forma que a fonte usa, em ordem mutuamente exclusiva).
 
 [dataset]
 id = "teses"
@@ -258,10 +256,11 @@ tipo = "string"
 descricao = "Identificador do grau acadêmico do discente em 31 de dezembro do ano-base (27 mestrado, 28 doutorado, 30 mestrado profissional, 31 doutorado profissional). Só existe nos arquivos de 2013 em diante."
 
 [[coluna]]
-nome = "texto_data_defesa"
+nome = "data_hora_defesa"
 nome_na_fonte = ["DataDefesa", "DT_DEFESA", "DT_TITULACAO"]
-tipo = "string"
-descricao = "Data de defesa, que a fonte define como a data da titulação do autor, como texto no formato da fonte. A coluna mistura formatos: DD/MM/AAAA (1987 a 2011), DDMMMAAAA e DD/mmm/AA (como 01FEB2012 e 01/mar/12, no arquivo de 2012), DD/MM/AAAA 00:00:00 (2013 a 2016) e DDMMMAAAA:HH:MM:SS (como 27MAR2024:00:00:00, 2017 em diante). Fica como texto porque o motor de conversão só lê um formato por coluna."
+tipo = "timestamp"
+formato = ["dmy_opt_hms", "dmy_mmm2_opt", "sas_opt"]
+descricao = "Data de defesa, que a fonte define como a data da titulação do autor, como instante. A fonte mistura formatos na mesma coluna, e os três são lidos: DD/MM/AAAA, com HH:MM:SS opcional (1987 a 2016); DD/mmm/AA (como 01/mar/12, ano de dois dígitos com pivô 50, no arquivo de 2012) e DDMMMAAAA, com :HH:MM:SS opcional (como 27MAR2024:00:00:00 e 01FEB2012, mês em inglês). Sem hora, vale meia-noite. Poucas linhas têm hora real (01:00:00, efeito de horário de verão), por isso a coluna é um instante e nada é truncado."
 
 [[coluna]]
 nome = "palavras_chave"

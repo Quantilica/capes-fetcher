@@ -243,7 +243,7 @@ CASES = (
             "cpf_discente": "string",
             "nome_discente": "string",
             "nome_grau_academico": "string",
-            "texto_data_defesa": "string",
+            "data_hora_defesa": "timestamp[us]",
             "volume": "string",
             "quantidade_paginas": "int64",
             "nome_orientador_1": "string",
@@ -254,7 +254,7 @@ CASES = (
             "sigla_uf": "MG",
             "cpf_discente": "042*****104",
             "nome_grau_academico": "Mestrado",
-            "texto_data_defesa": "01/09/1986",
+            "data_hora_defesa": datetime(1986, 9, 1),
             "volume": None,  # -1 é sentinela
             "quantidade_paginas": 150,
             "cpf_orientador_1": "(009*****068)",
@@ -295,7 +295,7 @@ CASES = (
             "codigo_pessoa_discente": "string",
             "volume": "string",
             "quantidade_paginas": "int64",
-            "texto_data_defesa": "string",
+            "data_hora_defesa": "timestamp[us]",
             "data_hora_inicio_area_concentracao": "timestamp[us]",
             "data_hora_fim_area_concentracao": "timestamp[us]",
             "data_matricula": "date32[day]",
@@ -305,7 +305,7 @@ CASES = (
         first_row={
             "ano_base": 2013,
             "codigo_add_producao_intelectual": "16174695",
-            "texto_data_defesa": "04/06/2013 00:00:00",
+            "data_hora_defesa": datetime(2013, 6, 4),
             "data_hora_inicio_area_concentracao": datetime(2003, 1, 1),
             "data_hora_fim_area_concentracao": datetime(2013, 10, 20, 1),
             "data_matricula": date(2009, 2, 17),
@@ -347,7 +347,7 @@ CASES = (
         },
         first_row={
             "codigo_ies": "33004153",
-            "texto_data_defesa": "09DEC2018:00:00:00",
+            "data_hora_defesa": datetime(2018, 12, 9),
             "data_hora_inicio_area_concentracao": datetime(2016, 1, 19, 11, 38, 47),
             "data_matricula": date(2022, 4, 18),
             "possui_vinculo_producao": True,
@@ -475,7 +475,7 @@ SINONIMOS_HISTORICOS = {
     "nome_grande_area": ["grandearea", "nm_grande_area_conhecimento"],
     "nome_area_conhecimento": ["areaconhecimento", "nm_area_conhecimento"],
     "nome_area_avaliacao": ["areaavaliacao", "nm_area_avaliacao"],
-    "texto_data_defesa": ["datadefesa", "dt_titulacao", "dt_defesa"],
+    "data_hora_defesa": ["datadefesa", "dt_titulacao", "dt_defesa"],
     "url_texto_completo": [
         "urltextocompleto",
         "linktese",
@@ -691,7 +691,7 @@ def test_every_synonym_header_reaches_the_same_column(tmp_path: Path) -> None:
             "A",
             "O",
         )
-        assert row["texto_data_defesa"] == "01/01/2000"
+        assert row["data_hora_defesa"] == datetime(2000, 1, 1)
 
 
 # --- one column per concept across eras ----------------------------------------
@@ -924,29 +924,56 @@ def test_matricula_with_a_real_hour_is_a_failure_never_truncated(
     assert not _parquets(lake, "teses")
 
 
-def test_defense_date_stays_text_with_every_format_of_the_source(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    ("forma", "texto", "esperado"),
+    [
+        ("dd/mm/aaaa", "01/09/1986", datetime(1986, 9, 1)),
+        ("dd/mm/aaaa 00:00:00", "04/06/2013 00:00:00", datetime(2013, 6, 4)),
+        (
+            "dd/mm/aaaa hh:mm:ss, hora real",
+            "20/10/2013 01:00:00",
+            datetime(2013, 10, 20, 1),
+        ),
+        ("DDMMMAAAA", "01FEB2012", datetime(2012, 2, 1)),
+        ("dd/mmm/aa", "01/mar/12", datetime(2012, 3, 1)),
+        ("DDMMMAAAA:00:00:00", "09DEC2018:00:00:00", datetime(2018, 12, 9)),
+        (
+            "DDMMMAAAA:hh:mm:ss, hora real",
+            "04NOV2018:01:00:00",
+            datetime(2018, 11, 4, 1),
+        ),
+    ],
+)
+def test_defense_date_reads_every_form_of_the_source(
+    tmp_path: Path, forma: str, texto: str, esperado: datetime
 ) -> None:
-    """A defesa mistura sete formas (inclusive ``01/mar/12`` e hora real de horário
-    de verão); como texto, nenhuma é perdida nem truncada."""
+    """A defesa mistura sete formas (inclusive ``01/mar/12`` e a hora real do horário
+    de verão): todas viram o instante certo, e a hora real não é truncada."""
     case = CASES[3]
-    formas = [
-        "01/09/1986",
-        "04/06/2013 00:00:00",
-        "20/10/2013 01:00:00",
-        "01FEB2012",
-        "01/mar/12",
-        "09DEC2018:00:00:00",
-        "04NOV2018:01:00:00",
-    ]
-    linhas = "\n".join(case.row(DataDefesa=f) for f in formas)
-    csv = ";".join(case.header) + "\n" + linhas + "\n"
 
-    _, lake = _convert(tmp_path, case, csv=csv)
+    _, lake = _convert(
+        tmp_path,
+        case,
+        csv=";".join(case.header) + "\n" + case.row(DataDefesa=texto) + "\n",
+    )
 
     [parquet] = _parquets(lake, "teses")
-    lidas = pq.read_table(parquet).column("texto_data_defesa").to_pylist()
-    assert lidas == formas
+    assert pq.read_table(parquet).column("data_hora_defesa")[0].as_py() == esperado, (
+        forma
+    )
+
+
+def test_defense_date_with_two_digit_year_uses_the_pivot(tmp_path: Path) -> None:
+    case = CASES[3]
+    linhas = [case.row(DataDefesa="01/mar/12"), case.row(DataDefesa="01/mar/87")]
+
+    _, lake = _convert(
+        tmp_path, case, csv=";".join(case.header) + "\n" + "\n".join(linhas) + "\n"
+    )
+
+    [parquet] = _parquets(lake, "teses")
+    lidas = pq.read_table(parquet).column("data_hora_defesa").to_pylist()
+    assert lidas == [datetime(2012, 3, 1), datetime(1987, 3, 1)]
 
 
 # --- reconversion ------------------------------------------------------------------
