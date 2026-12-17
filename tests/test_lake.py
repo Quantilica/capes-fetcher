@@ -83,26 +83,26 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     df_2010 = pl.read_parquet(list(p_2010.glob("*.parquet"))[0])
     assert "ano_base" in df_2010.columns
     assert "codigo_programa" in df_2010.columns
-    assert "autor" in df_2010.columns
+    assert "nome_discente" in df_2010.columns
     assert "titulo" in df_2010.columns
-    assert "orientador" in df_2010.columns
-    assert "documento_discente" in df_2010.columns
-    assert df_2010["autor"][0] == "JOAO SILVA"
+    assert "nome_orientador_1" in df_2010.columns
+    assert "cpf_discente" in df_2010.columns
+    assert df_2010["nome_discente"][0] == "JOAO SILVA"
 
     df_2018 = pl.read_parquet(list(p_2018.glob("*.parquet"))[0])
     assert "ano_base" in df_2018.columns
     assert "codigo_programa" in df_2018.columns
-    assert "autor" in df_2018.columns
+    assert "nome_discente" in df_2018.columns
     assert "titulo" in df_2018.columns
-    assert df_2018["autor"][0] == "CARLOS PEREIRA"
+    assert df_2018["nome_discente"][0] == "CARLOS PEREIRA"
 
     df_2024 = pl.read_parquet(list(p_2024.glob("*.parquet"))[0])
     assert "ano_base" in df_2024.columns
     assert "codigo_ies" in df_2024.columns
-    assert "autor" in df_2024.columns
+    assert "nome_discente" in df_2024.columns
     assert "titulo" in df_2024.columns
-    assert "abstract" in df_2024.columns
-    assert df_2024["autor"][0] == "ANA SOUZA"
+    assert "resumo_ingles" in df_2024.columns
+    assert df_2024["nome_discente"][0] == "ANA SOUZA"
 
 
 def test_convert_programas_and_cursos(tmp_path: Path) -> None:
@@ -114,7 +114,7 @@ def test_convert_programas_and_cursos(tmp_path: Path) -> None:
     lake_dir.mkdir()
 
     csv_programas = (
-        "AN_BASE;CD_PROGRAMA;NM_PROGRAMA;SG_ENTIDADE_ENSINO\n"
+        "AN_BASE;CD_PROGRAMA_IES;NM_PROGRAMA_IES;SG_ENTIDADE_ENSINO\n"
         "2023;33001010001P1;COMPUTACAO;USP\n"
     )
     (raw_dir / "programas" / "programas_pos_graduacao_2023@20261101.csv").write_text(
@@ -122,7 +122,7 @@ def test_convert_programas_and_cursos(tmp_path: Path) -> None:
     )
 
     csv_cursos = (
-        "AN_BASE;CD_CURSO;NM_CURSO;CD_PROGRAMA\n"
+        "AN_BASE;CD_CURSO_PPG;NM_CURSO;CD_PROGRAMA_IES\n"
         "2023;1001;DOUTORADO EM COMPUTACAO;33001010001P1\n"
     )
     (raw_dir / "cursos" / "cursos_pos_graduacao_2023@20261101.csv").write_text(
@@ -161,7 +161,7 @@ def test_convert_teses_utf8_encoding(tmp_path: Path) -> None:
 
     p = lake_dir / "capes" / "teses" / "ano=2024"
     df = pl.read_parquet(list(p.glob("*.parquet"))[0])
-    assert df["autor"][0] == "JOSÉ ANTÔNIO DA CONCEIÇÃO"
+    assert df["nome_discente"][0] == "JOSÉ ANTÔNIO DA CONCEIÇÃO"
     assert df["titulo"][0] == "AVALIAÇÃO DE DADOS"
 
 
@@ -195,7 +195,7 @@ def test_row_without_valid_year_goes_to_quarantine(tmp_path: Path, caplog) -> No
     """Linha sem ano válido não ganha ano inventado (antes: fallback 2024)."""
     raw_dir = tmp_path / "raw" / "teses"
     raw_dir.mkdir(parents=True)
-    csv = "AN_BASE;CD_PROGRAMA;NM_AUTOR\n2020;1;A\n;2;B\nxx;3;C\n"
+    csv = "AN_BASE;CD_PROGRAMA;NM_AUTOR\n2020;1;A\n;2;B\n;3;C\n"
     (raw_dir / "br-capes-btd-2020@20261101.csv").write_text(csv, "utf-8")
 
     with caplog.at_level("WARNING"):
@@ -208,12 +208,28 @@ def test_row_without_valid_year_goes_to_quarantine(tmp_path: Path, caplog) -> No
     assert "2 linha(s) sem ano valido" in caplog.text
 
 
+def test_garbage_year_is_a_cast_error_naming_the_column(tmp_path: Path) -> None:
+    """Ano-base que nao e numero nao vai para a quarentena em silencio: o motor
+    derruba a particao com o nome da coluna e os exemplos (o vazio vai para a
+    quarentena, ver o teste anterior). As particoes de ano valido ja foram gravadas."""
+    raw_dir = tmp_path / "raw" / "teses"
+    raw_dir.mkdir(parents=True)
+    csv = "AN_BASE;CD_PROGRAMA;NM_AUTOR\n2020;1;A\nxx;2;B\n"
+    (raw_dir / "br-capes-btd-2020@20261101.csv").write_text(csv, "utf-8")
+
+    res = converter.convert(raw_dir.parent, tmp_path / "lake")
+
+    assert len(res.errors) == 1
+    assert "ano_base" in res.errors[0]
+    assert "xx" in res.errors[0]
+
+
 def test_no_year_anywhere_is_an_error_not_2024(tmp_path: Path) -> None:
     """Sem coluna de ano e sem ano no nome: erro contado, nada gravado."""
     raw_dir = tmp_path / "raw" / "programas"
     raw_dir.mkdir(parents=True)
     (raw_dir / "programas_pos_graduacao@20261101.csv").write_text(
-        "CD_PROGRAMA;NM_PROGRAMA\n1;X\n", "utf-8"
+        "CD_PROGRAMA_IES;NM_PROGRAMA_IES\n1;X\n", "utf-8"
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert res.converted == 0
@@ -225,7 +241,7 @@ def test_year_declared_in_filename_when_no_year_column(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw" / "programas"
     raw_dir.mkdir(parents=True)
     (raw_dir / "programas_pos_graduacao_2022@20261101.csv").write_text(
-        "CD_PROGRAMA;NM_PROGRAMA\n1;X\n2;Y\n", "utf-8"
+        "CD_PROGRAMA_IES;NM_PROGRAMA_IES\n1;X\n2;Y\n", "utf-8"
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert not res.errors
@@ -233,8 +249,10 @@ def test_year_declared_in_filename_when_no_year_column(tmp_path: Path) -> None:
     assert _partitions(ds) == {"ano=2022": 2}
 
 
-def test_teses_with_both_entity_columns_does_not_collide(tmp_path: Path) -> None:
-    """Hipótese do auditor: CD_ENTIDADE_ENSINO e CD_ENTIDADE_CAPES -> codigo_ies."""
+def test_teses_with_both_entity_columns_is_an_explicit_error(tmp_path: Path) -> None:
+    """CD_ENTIDADE_ENSINO e CD_ENTIDADE_CAPES sao sinonimos de ``codigo_ies``: um
+    arquivo com os dois falha, nomeando as duas colunas (nenhum arquivo real traz as
+    duas); nada e gravado."""
     raw_dir = tmp_path / "raw" / "teses"
     raw_dir.mkdir(parents=True)
     csv = (
@@ -244,11 +262,12 @@ def test_teses_with_both_entity_columns_does_not_collide(tmp_path: Path) -> None
     (raw_dir / "br-capes-btd-2024@20261101.csv").write_text(csv, "utf-8")
 
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
-    assert not res.errors, res.errors
-    p = tmp_path / "lake" / "capes" / "teses" / "ano=2024"
-    df = pl.read_parquet(next(p.glob("*.parquet")))
-    assert df["codigo_ies"][0] == "ENS1"
-    assert df["cd_entidade_capes"][0] == "CAP1"  # nenhuma coluna perdida
+
+    assert res.converted == 0
+    assert len(res.errors) == 1
+    assert "CD_ENTIDADE_ENSINO" in res.errors[0]
+    assert "CD_ENTIDADE_CAPES" in res.errors[0]
+    assert "codigo_ies" in res.errors[0]
 
 
 def test_zip_with_multiple_members_writes_all(tmp_path: Path) -> None:
@@ -275,7 +294,7 @@ def test_latin1_csv_decodes_without_replacement_char(tmp_path: Path) -> None:
     assert not res.errors
     p = tmp_path / "lake" / "capes" / "teses" / "ano=2020"
     df = pl.read_parquet(next(p.glob("*.parquet")))
-    assert df["autor"][0] == "JOÃO AÇÃO"
+    assert df["nome_discente"][0] == "JOÃO AÇÃO"
 
 
 def test_reconversion_is_idempotent(tmp_path: Path) -> None:
@@ -302,8 +321,8 @@ def test_cp1252_com_bytes_indefinidos_nao_quebra(tmp_path: Path) -> None:
     ds = tmp_path / "lake" / "capes" / "teses"
     assert _partitions(ds) == {"ano=1990": 2}
     df = pl.read_parquet(next((ds / "ano=1990").glob("*.parquet")))
-    assert df["autor"][0].startswith("JOÃO ")
-    assert not any("�" in v for v in df["autor"])
+    assert df["nome_discente"][0].startswith("JOÃO ")
+    assert not any("�" in v for v in df["nome_discente"])
 
 
 def test_teses_sem_coluna_de_ano_usa_ano_do_nome(tmp_path: Path) -> None:
@@ -323,10 +342,10 @@ def test_nomes_reais_do_fetcher_programas_e_cursos(tmp_path: Path) -> None:
     (raw_dir / "programas").mkdir(parents=True)
     (raw_dir / "cursos").mkdir(parents=True)
     (raw_dir / "programas" / "programas_2013@20261101.csv").write_bytes(
-        b"AN_BASE_PROGRAMA;NM_PROGRAMA\n2013;COMPUTA\xc7\xc3O\n"
+        b"AN_BASE;NM_PROGRAMA_IES\n2013;COMPUTA\xc7\xc3O\n"
     )
     (raw_dir / "cursos" / "cursos_2017@20261101.csv").write_bytes(
-        b"NM_CURSO;CD_CURSO\nDOUTORADO;1\n"
+        b"NM_CURSO;CD_CURSO_PPG\nDOUTORADO;1\n"
     )
     res = converter.convert(raw_dir, tmp_path / "lake")
     assert not res.errors, res.errors
@@ -334,7 +353,7 @@ def test_nomes_reais_do_fetcher_programas_e_cursos(tmp_path: Path) -> None:
     assert _partitions(tmp_path / "lake" / "capes" / "cursos") == {"ano=2017": 1}
 
 
-_CURSOS_CSV = "AN_BASE;CD_CURSO;NM_CURSO\n2015;1;MESTRADO A\n2015;2;DOUTORADO B\n"
+_CURSOS_CSV = "AN_BASE;CD_CURSO_PPG;NM_CURSO\n2015;1;MESTRADO A\n2015;2;DOUTORADO B\n"
 
 
 def test_cursos_particiona_pelo_an_base_da_coluna(tmp_path: Path, caplog) -> None:
@@ -382,7 +401,7 @@ def test_mesma_particao_com_conteudo_diferente_e_erro(tmp_path: Path) -> None:
     raw_dir.mkdir(parents=True)
     (raw_dir / "cursos_2013@20230126.csv").write_text(_CURSOS_CSV, encoding="utf-8")
     (raw_dir / "cursos_2015@20230126.csv").write_text(
-        "AN_BASE;CD_CURSO;NM_CURSO\n2015;9;OUTRO\n", encoding="utf-8"
+        "AN_BASE;CD_CURSO_PPG;NM_CURSO\n2015;9;OUTRO\n", encoding="utf-8"
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert len(res.errors) == 1
@@ -396,10 +415,10 @@ def test_teses_com_linha_de_quarentena_em_dois_arquivos_grava_ambos(
     raw_dir = tmp_path / "raw" / "teses"
     raw_dir.mkdir(parents=True)
     (raw_dir / "teses_2013@20261101.csv").write_text(
-        "AN_BASE;NM_PRODUCAO\n2013;A\nXXXX;B\n", encoding="utf-8"
+        "AN_BASE;NM_PRODUCAO\n2013;A\n;B\n", encoding="utf-8"
     )
     (raw_dir / "teses_2014@20261101.csv").write_text(
-        "AN_BASE;NM_PRODUCAO\n2014;C\nYYYY;D\n", encoding="utf-8"
+        "AN_BASE;NM_PRODUCAO\n2014;C\n;D\n", encoding="utf-8"
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert not res.errors, res.errors
@@ -440,7 +459,7 @@ def test_teses_separa_resumo_portugues_de_abstract_ingles(tmp_path: Path) -> Non
         list((tmp_path / "lake" / "capes" / "teses" / "ano=2018").glob("*.parquet"))
     )
     assert df["resumo"][0] == "ESTE ESTUDO ABORDA"
-    assert df["abstract"][0] == "THIS STUDY APPROACHES"
+    assert df["resumo_ingles"][0] == "THIS STUDY APPROACHES"
     assert "ds_resumo" not in df.columns
     assert "ds_abstract" not in df.columns
 
@@ -457,7 +476,7 @@ def test_teses_layout_antigo_mantem_resumo(tmp_path: Path) -> None:
         list((tmp_path / "lake" / "capes" / "teses" / "ano=2010").glob("*.parquet"))
     )
     assert df["resumo"][0] == "RESUMO ANTIGO"
-    assert "abstract" not in df.columns
+    assert df["resumo_ingles"][0] is None
 
 
 # Nomes de pacote do CKAN e membros de ZIP que o roteamento por trecho do nome
@@ -482,7 +501,7 @@ def test_nomes_ambiguos_seguem_a_pasta_e_nao_o_nome(tmp_path: Path) -> None:
     ):
         (raw / pasta).mkdir(parents=True, exist_ok=True)
         (raw / pasta / nome).write_text(
-            f"AN_BASE;CD_PROGRAMA;NM_AUTOR;NM_PRODUCAO;CD_CURSO\n2020;1;{len(nome)};B;2\n",
+            f"AN_BASE;CD_PROGRAMA;NM_AUTOR;NM_PRODUCAO\n2020;1;{len(nome)};B\n",
             "utf-8",
         )
     plano = {
@@ -502,9 +521,9 @@ def test_zip_em_pasta_vai_inteiro_para_o_dataset_da_pasta(tmp_path: Path) -> Non
     (raw / "cursos").mkdir(parents=True)
     with zipfile.ZipFile(raw / "cursos" / "pacote@20261101.zip", "w") as zf:
         zf.writestr(
-            "discentes-dos-programas_2020.csv", "AN_BASE;CD_CURSO\n2020;1\n2020;2\n"
+            "discentes-dos-programas_2020.csv", "AN_BASE;CD_CURSO_PPG\n2020;1\n2020;2\n"
         )
-        zf.writestr("recursos_2021.csv", "AN_BASE;CD_CURSO\n2021;3\n")
+        zf.writestr("recursos_2021.csv", "AN_BASE;CD_CURSO_PPG\n2021;3\n")
     res = converter.convert(raw, tmp_path / "lake")
     assert not res.errors, res.errors
     assert res.converted == 2
@@ -519,10 +538,10 @@ def test_fora_das_tres_pastas_e_ignorado_com_registro(tmp_path: Path, caplog) ->
     raw = tmp_path / "raw"
     (raw / "outros").mkdir(parents=True)
     (raw / "outros" / "cursos_2020@20261101.csv").write_text(
-        "AN_BASE;CD_CURSO\n2020;1\n", "utf-8"
+        "AN_BASE;CD_CURSO_PPG\n2020;1\n", "utf-8"
     )
     (raw / "programas_2020@20261101.csv").write_text(
-        "AN_BASE;NM_PROGRAMA\n2020;P\n", "utf-8"
+        "AN_BASE;NM_PROGRAMA_IES\n2020;P\n", "utf-8"
     )
     with caplog.at_level("WARNING", logger="capes_fetcher.lake"):
         res = converter.convert(raw, tmp_path / "lake")

@@ -19,7 +19,7 @@ import capes_fetcher.lake as lake_mod
 from capes_fetcher.lake import converter
 
 _TESES = "AN_BASE;NM_AUTOR\n{a};A\n{b};B\n"
-_CURSOS = "AN_BASE;CD_CURSO;NM_CURSO\n2015;1;MESTRADO A\n2015;2;DOUTORADO B\n"
+_CURSOS = "AN_BASE;CD_CURSO_PPG;NM_CURSO\n2015;1;MESTRADO A\n2015;2;DOUTORADO B\n"
 
 
 def _sidecars(raiz: Path) -> None:
@@ -52,10 +52,10 @@ def _bruto(tmp_path: Path) -> Path:
         _TESES.format(a=2020, b=2021), encoding="utf-8"
     )
     (raw / "programas" / "programas_2013@20261101.csv").write_bytes(
-        b"AN_BASE_PROGRAMA;NM_PROGRAMA\n2013;COMPUTA\xc7\xc3O\n"
+        b"AN_BASE;NM_PROGRAMA_IES\n2013;COMPUTA\xc7\xc3O\n"
     )
     (raw / "cursos" / "cursos_2017@20261101.csv").write_text(
-        "AN_BASE;CD_CURSO\n2017;1\n", encoding="utf-8"
+        "AN_BASE;CD_CURSO_PPG\n2017;1\n", encoding="utf-8"
     )
     _sidecars(raw)
     return raw
@@ -225,7 +225,7 @@ def test_colisao_com_bruto_em_dia_segue_sendo_erro(tmp_path: Path) -> None:
     (raw / "cursos").mkdir(parents=True)
     (raw / "cursos" / "cursos_2013@20230126.csv").write_text(_CURSOS, "utf-8")
     (raw / "cursos" / "cursos_2015@20230126.csv").write_text(
-        "AN_BASE;CD_CURSO;NM_CURSO\n2015;9;OUTRO\n", "utf-8"
+        "AN_BASE;CD_CURSO_PPG;NM_CURSO\n2015;9;OUTRO\n", "utf-8"
     )
     r1 = converter.convert(raw, lake)
     r2 = converter.convert(raw, lake)
@@ -309,10 +309,13 @@ def test_saidas_declaradas_sao_a_uniao_dos_membros_do_zip(tmp_path: Path) -> Non
     converter.convert(raw, lake, datasets=["teses"])
     zpath = raw / "teses" / "br-capes-btd-2018-2019@20261101.zip"
     writer = _writer(lake, "teses")
-    saidas = writer.origin_outputs(zpath)
+    versao = lake_mod.contrato("teses").version
+    saidas = writer.origin_outputs(zpath, contract_version=versao)
     assert saidas is not None
     assert sorted(s.split("/")[0] for s in saidas) == ["ano=2018", "ano=2019"]
-    assert writer.origin_complete(zpath)
+    assert writer.origin_complete(zpath, contract_version=versao)
+    # Sem a versao do contrato o Parquet tipado nao conta como em dia.
+    assert not writer.origin_complete(zpath)
 
 
 def test_lake_antigo_sem_declaracao_reconverte_uma_vez(
@@ -358,8 +361,8 @@ def test_pasta_decide_o_dataset_dos_membros_do_zip(tmp_path: Path) -> None:
     _zip(
         raw / "cursos" / "cursos_pacote@20261101.zip",
         **{
-            "programas_2013.csv": "AN_BASE;CD_CURSO\n2013;P\n",
-            "dados_2014.csv": "AN_BASE;CD_CURSO\n2014;1\n",
+            "programas_2013.csv": "AN_BASE;CD_CURSO_PPG\n2013;P\n",
+            "dados_2014.csv": "AN_BASE;CD_CURSO_PPG\n2014;1\n",
         },
     )
     _sidecars(raw)

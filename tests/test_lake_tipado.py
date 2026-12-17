@@ -1,0 +1,736 @@
+"""Tests for the typed Parquet of the CAPES lake (column contracts)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("quantilica.analytics.lake")
+
+import polars as pl  # noqa: E402
+import pyarrow as pa  # noqa: E402
+import pyarrow.parquet as pq  # noqa: E402
+from quantilica.analytics.lake import check_dataset, output_id  # noqa: E402
+from quantilica.analytics.lake_nomes import (  # noqa: E402
+    nome_conforma,
+    tipo_logico_de_arrow,
+    tipos_logicos_esperados,
+)
+from quantilica.analytics.schema import DataContract, fold_name  # noqa: E402
+
+from capes_fetcher.lake import DATASETS, SOURCE_ID, contrato, converter  # noqa: E402
+
+# --- cabeçalhos reais (um por era) e linhas sintéticas -----------------------------
+
+CURSOS = (
+    "AN_BASE;NM_GRANDE_AREA_CONHECIMENTO;NM_AREA_CONHECIMENTO;NM_SUBAREA_CONHECIMENTO;"
+    "NM_ESPECIALIDADE;CD_AREA_AVALIACAO;NM_AREA_AVALIACAO;CD_ENTIDADE_CAPES;"
+    "CD_ENTIDADE_EMEC;SG_ENTIDADE_ENSINO;NM_ENTIDADE_ENSINO;CS_STATUS_JURIDICO;"
+    "DS_DEPENDENCIA_ADMINISTRATIVA;DS_ORGANIZACAO_ACADEMICA;NM_REGIAO;SG_UF_PROGRAMA;"
+    "NM_MUNICIPIO_PROGRAMA_IES;CD_PROGRAMA_IES;NM_PROGRAMA_IES;CD_CURSO_PPG;NM_CURSO;"
+    "NM_GRAU_CURSO;CD_CONCEITO_CURSO;AN_INICIO_PREVISTO;DS_SITUACAO_CURSO;"
+    "DT_SITUACAO_CURSO;ID_ADD_FOTO_PROGRAMA_IES;ID_ADD_FOTO_PROGRAMA"
+).split(";")
+
+PROGRAMAS_2013 = (
+    "AN_BASE;NM_GRANDE_AREA_CONHECIMENTO;NM_AREA_CONHECIMENTO;NM_SUBAREA_CONHECIMENTO;"
+    "NM_ESPECIALIDADE;CD_AREA_AVALIACAO;NM_AREA_AVALIACAO;CD_ENTIDADE_CAPES;"
+    "CD_ENTIDADE_EMEC;SG_ENTIDADE_ENSINO;NM_ENTIDADE_ENSINO;CS_STATUS_JURIDICO;"
+    "DS_DEPENDENCIA_ADMINISTRATIVA;DS_ORGANIZACAO_ACADEMICA;NM_REGIAO;"
+    "NM_MUNICIPIO_PROGRAMA_IES;NM_MODALIDADE_PROGRAMA;CD_PROGRAMA_IES;NM_PROGRAMA_IES;"
+    "NM_PROGRAMA_IDIOMA;SG_UF_PROGRAMA;NM_GRAU_PROGRAMA;CD_CONCEITO_PROGRAMA;"
+    "ANO_INICIO_PROGRAMA;AN_INICIO_CURSO;IN_REDE;SG_ENTIDADE_ENSINO_REDE;"
+    "DS_SITUACAO_PROGRAMA;DT_SITUACAO_PROGRAMA;ID_ADD_FOTO_PROGRAMA_IES;"
+    "ID_ADD_FOTO_PROGRAMA;DS_CLIENTELA_QUADRIENAL_2017"
+).split(";")
+
+PROGRAMAS_2017 = (
+    "AN_BASE;NM_GRANDE_AREA_CONHECIMENTO;NM_AREA_CONHECIMENTO;NM_AREA_BASICA;"
+    "NM_SUBAREA_CONHECIMENTO;NM_ESPECIALIDADE;CD_AREA_AVALIACAO;NM_AREA_AVALIACAO;"
+    "CD_ENTIDADE_CAPES;CD_ENTIDADE_EMEC;SG_ENTIDADE_ENSINO;NM_ENTIDADE_ENSINO;IN_REDE;"
+    "SG_ENTIDADE_ENSINO_REDE;CS_STATUS_JURIDICO;DS_DEPENDENCIA_ADMINISTRATIVA;"
+    "DS_ORGANIZACAO_ACADEMICA;NM_REGIAO;SG_UF_PROGRAMA;NM_MUNICIPIO_PROGRAMA_IES;"
+    "NM_MODALIDADE_PROGRAMA;CD_PROGRAMA_IES;NM_PROGRAMA_IES;NM_PROGRAMA_IDIOMA;"
+    "NM_GRAU_PROGRAMA;CD_CONCEITO_PROGRAMA;AN_INICIO_PROGRAMA;AN_INICIO_CURSO;"
+    "DS_SITUACAO_PROGRAMA;DT_SITUACAO_PROGRAMA;ID_ADD_FOTO_PROGRAMA_IES;"
+    "ID_ADD_FOTO_PROGRAMA"
+).split(";")
+
+TESES_A = (
+    "AnoBase;CodigoPrograma;Regiao;Uf;SiglaIes;NomeIes;NomePrograma;GrandeAreaCodigo;"
+    "GrandeAreaDescricao;AreaConhecimentoCodigo;AreaConhecimento;AreaAvaliacao;"
+    "DocumentoDiscente;Autor;TituloTese;Nivel;DataDefesa;PalavrasChave;Volume;"
+    "NumeroPaginas;BibliotecaDepositaria;Idioma;ResumoTese;LinhaPesquisa;"
+    "URLTextoCompleto;DocumentoOrientador_1;Orientador_1;DocumentoOrientador_2;"
+    "Orientador_2;DocumentoOrientador_3;Orientador_3;DocumentoOrientador_4;"
+    "Orientador_4;DocumentoCoOrientador_1;CoOrientador_1;DocumentoCoOrientador_2;"
+    "CoOrientador_2;DocumentoCoOrientador_3;CoOrientador_3;DocumentoCoOrientador_4;"
+    "CoOrientador_4"
+).split(";")
+
+_TESES_BC = (
+    "AN_BASE;CD_PROGRAMA;NM_PROGRAMA;{ies}SG_ENTIDADE_ENSINO;NM_ENTIDADE_ENSINO;"
+    "ID_ADD_PRODUCAO_INTELECTUAL;ID_PRODUCAO_INTELECTUAL;NM_PRODUCAO;"
+    "ID_SUBTIPO_PRODUCAO;NM_SUBTIPO_PRODUCAO;ID_AREA_CONCENTRACAO;"
+    "NM_AREA_CONCENTRACAO;ID_LINHA_PESQUISA;NM_LINHA_PESQUISA;ID_PROJETO;NM_PROJETO;"
+    "DH_INICIO_AREA_CONC;DH_FIM_AREA_CONC;DH_INICIO_LINHA;DH_FIM_LINHA;DT_TITULACAO;"
+    "DS_PALAVRA_CHAVE;DS_ABSTRACT;DS_KEYWORD;IN_TRABALHO_MESMA_AREA;NM_TP_VINCULO;"
+    "IN_ORIENT_PARTICIPOU_BANCA;DS_BIBLIOTECA_DEPOSITARIA;ID_TP_EXPECTATIVA_ATUACAO;"
+    "NM_EXPECTATIVA_ATUACAO;ID_PESSOA_DISCENTE;NM_DISCENTE;DT_MATRICULA;"
+    "ID_GRAU_ACADEMICO;NM_GRAU_ACADEMICO;NM_ORIENTADOR;DS_CATEGORIA_ORIENTADOR;"
+    "NM_CATEGORIA_DOCENTE;NM_REGIAO;SG_UF_IES;NM_UF_IES;CD_GRANDE_AREA_CONHECIMENTO;"
+    "NM_GRANDE_AREA_CONHECIMENTO;CD_AREA_CONHECIMENTO;NM_AREA_CONHECIMENTO;"
+    "CD_SUBAREA_CONHECIMENTO;NM_SUBAREA_CONHECIMENTO;CD_ESPECIALIDADE;"
+    "NM_ESPECIALIDADE;NM_AREA_AVALIACAO;NR_VOLUME;NR_PAGINAS;NM_IDIOMA;DS_RESUMO;"
+    "DS_URL_TEXTO_COMPLETO;ID_PESSOA_ORIENTADOR{vinculo}"
+)
+TESES_B = _TESES_BC.format(ies="", vinculo="").split(";")
+TESES_C = _TESES_BC.format(
+    ies="CD_ENTIDADE_CAPES;",
+    vinculo=";IN_TCC_COM_VINCULO_PRODUCAO;ID_ADD_PRODUCAO_VINCULO_CT",
+).split(";")
+
+
+@dataclass(frozen=True)
+class Case:
+    """A synthetic raw CSV with the real header of one era and one dataset."""
+
+    key: str
+    dataset_id: str
+    file_name: str
+    header: list[str]
+    values: dict[str, str]
+    schema: dict[str, str]  # coluna -> tipo Arrow, só as que o teste confere
+    first_row: dict[str, object]
+    nulls: tuple[str, ...]  # colunas que a era não tem: nulas no Parquet
+
+    def row(self, **over: str) -> str:
+        data = {**self.values, **over}
+        return ";".join(data.get(h, "") for h in self.header)
+
+    @property
+    def csv(self) -> str:
+        return "\n".join((";".join(self.header), self.row(), self.row())) + "\n"
+
+
+CASES = (
+    Case(
+        key="cursos",
+        dataset_id="cursos",
+        file_name="cursos_2013@20261101.csv",
+        header=CURSOS,
+        values={
+            "AN_BASE": "2013",
+            "NM_GRANDE_AREA_CONHECIMENTO": "CIÊNCIAS DA SAÚDE",
+            "CD_AREA_AVALIACAO": "07",
+            "CD_ENTIDADE_CAPES": "33132011",
+            "CD_ENTIDADE_EMEC": "NI",
+            "SG_ENTIDADE_ENSINO": "UFRJ",
+            "SG_UF_PROGRAMA": "RJ",
+            "CD_PROGRAMA_IES": "33004064077P2",
+            "CD_CURSO_PPG": "33004064077D3",
+            "NM_GRAU_CURSO": "DOUTORADO",
+            "CD_CONCEITO_CURSO": "A",
+            "AN_INICIO_PREVISTO": "9999",
+            "DT_SITUACAO_CURSO": "18SEP2012:00:00:00",
+            "ID_ADD_FOTO_PROGRAMA_IES": "115547",
+        },
+        schema={
+            "ano_base": "int32",
+            "codigo_area_avaliacao": "string",
+            "codigo_ies": "string",
+            "codigo_ies_emec": "string",
+            "sigla_uf": "string",
+            "codigo_curso": "string",
+            "conceito_curso": "string",
+            "ano_inicio_previsto": "int32",
+            "texto_data_situacao_curso": "string",
+        },
+        first_row={
+            "ano_base": 2013,
+            "codigo_area_avaliacao": "07",  # zero à esquerda
+            "codigo_ies": "33132011",
+            "codigo_ies_emec": "NI",
+            "conceito_curso": "A",
+            "ano_inicio_previsto": None,  # 9999 é sentinela
+            "texto_data_situacao_curso": "18SEP2012:00:00:00",
+        },
+        nulls=(),
+    ),
+    Case(
+        key="programas_2013",
+        dataset_id="programas",
+        file_name="programas_2013@20261101.csv",
+        header=PROGRAMAS_2013,
+        values={
+            "AN_BASE": "2013",
+            "CD_AREA_AVALIACAO": "04",
+            "CD_PROGRAMA_IES": "33004064077P2",
+            "IN_REDE": "SIM",
+            "ANO_INICIO_PROGRAMA": "2006",
+            "AN_INICIO_CURSO": "1988/1993",
+            "DS_CLIENTELA_QUADRIENAL_2017": "AVALIAÇÃO",
+        },
+        schema={
+            "ano_base": "int32",
+            "em_rede": "bool",
+            "ano_inicio_programa": "int32",
+            "anos_inicio_cursos": "string",
+            "clientela_quadrienal_2017": "string",
+        },
+        first_row={
+            "ano_base": 2013,
+            "codigo_area_avaliacao": "04",
+            "em_rede": True,
+            "ano_inicio_programa": 2006,
+            "anos_inicio_cursos": "1988/1993",
+        },
+        nulls=("ano_inicio_programa_desde_2017", "nome_area_basica"),
+    ),
+    Case(
+        key="programas_2017",
+        dataset_id="programas",
+        file_name="programas_2017@20261101.csv",
+        header=PROGRAMAS_2017,
+        values={
+            "AN_BASE": "2017",
+            "IN_REDE": "NÃO",
+            "NM_AREA_BASICA": "TECNOLOGIA QUÍMICA",
+            "AN_INICIO_PROGRAMA": "1997",
+            "AN_INICIO_CURSO": "1996",
+            "SG_ENTIDADE_ENSINO_REDE": '"UFRPE;UFRN;UFC"',  # entre aspas: tem ;
+        },
+        schema={
+            "ano_inicio_programa_desde_2017": "int32",
+            "em_rede": "bool",
+            "nome_area_basica": "string",
+        },
+        first_row={
+            "em_rede": False,
+            "ano_inicio_programa_desde_2017": 1997,
+            "nome_area_basica": "TECNOLOGIA QUÍMICA",
+            "sigla_ies_rede": "UFRPE;UFRN;UFC",
+        },
+        nulls=("ano_inicio_programa", "clientela_quadrienal_2017"),
+    ),
+    Case(
+        key="teses_a",
+        dataset_id="teses",
+        file_name="teses_1987@20261101.csv",
+        header=TESES_A,
+        values={
+            "AnoBase": "1987",
+            "CodigoPrograma": "31005012012P1",
+            "Uf": "MG",
+            "DocumentoDiscente": "042*****104",
+            "Autor": "LUIZ OLIVEIRA DE FARIA",
+            "Nivel": "Mestrado",
+            "DataDefesa": "01/09/1986",
+            "Volume": "-1",
+            "NumeroPaginas": "150",
+            "DocumentoOrientador_1": "(009*****068)",
+            "Orientador_1": "OLMAR GUTERRES DA SILVEIRA",
+        },
+        schema={
+            "ano_base": "int32",
+            "codigo_programa": "string",
+            "sigla_uf_1987_2012": "string",
+            "cpf_discente": "string",
+            "nome_discente": "string",
+            "nome_grau_academico": "string",
+            "texto_data_defesa": "string",
+            "quantidade_volumes_1987_2012": "int32",
+            "quantidade_paginas_1987_2012": "int32",
+            "nome_orientador_1": "string",
+        },
+        first_row={
+            "ano_base": 1987,
+            "codigo_programa": "31005012012P1",
+            "sigla_uf_1987_2012": "MG",
+            "cpf_discente": "042*****104",
+            "nome_grau_academico": "Mestrado",
+            "texto_data_defesa": "01/09/1986",
+            "quantidade_volumes_1987_2012": None,  # -1 é sentinela
+            "quantidade_paginas_1987_2012": 150,
+            "cpf_orientador_1": "(009*****068)",
+            "nome_orientador_1": "OLMAR GUTERRES DA SILVEIRA",
+            "sigla_uf": None,
+        },
+        nulls=("sigla_uf", "resumo_ingles", "codigo_ies", "quantidade_paginas"),
+    ),
+    Case(
+        key="teses_b",
+        dataset_id="teses",
+        file_name="teses_2013@20261101.csv",
+        header=TESES_B,
+        values={
+            "AN_BASE": "2013",
+            "CD_PROGRAMA": "42001013071P3",
+            "ID_ADD_PRODUCAO_INTELECTUAL": "16174695",
+            "DT_TITULACAO": "04/06/2013 00:00:00",
+            "DH_INICIO_AREA_CONC": "01/01/2003 00:00:00",
+            "IN_TRABALHO_MESMA_AREA": "1",
+            "IN_ORIENT_PARTICIPOU_BANCA": "0",
+            "ID_PESSOA_DISCENTE": "439596",
+            "NM_DISCENTE": "CARMEN JANETE REKOVVSKY",
+            "NM_ORIENTADOR": "ABEL AUGUSTO CONCEICAO",
+            "SG_UF_IES": "RJ",
+            "CD_SUBAREA_CONHECIMENTO": "NA",
+            "NR_VOLUME": "F814c",
+            "NR_PAGINAS": "9999999999",
+            "DS_ABSTRACT": "IN A CURRENT BUSINESS ENVIRONMENT",
+            "DS_RESUMO": "NO AMBIENTE EMPRESARIAL ATUAL",
+        },
+        schema={
+            "ano_base": "int32",
+            "codigo_add_producao_intelectual": "string",
+            "atua_na_mesma_area": "bool",
+            "orientador_participou_banca": "bool",
+            "codigo_pessoa_discente": "string",
+            "numero_volume": "string",
+            "quantidade_paginas": "int64",
+            "texto_data_defesa": "string",
+            "texto_data_hora_inicio_area_concentracao": "string",
+            "resumo_ingles": "string",
+            "possui_vinculo_producao": "bool",
+        },
+        first_row={
+            "ano_base": 2013,
+            "codigo_add_producao_intelectual": "16174695",
+            "texto_data_defesa": "04/06/2013 00:00:00",
+            "atua_na_mesma_area": True,
+            "orientador_participou_banca": False,
+            "nome_discente": "CARMEN JANETE REKOVVSKY",
+            "nome_orientador_1": "ABEL AUGUSTO CONCEICAO",
+            "sigla_uf": "RJ",
+            "codigo_subarea_conhecimento": "NA",
+            "numero_volume": "F814c",
+            "quantidade_paginas": 9999999999,  # valor absurdo da fonte, mantido
+            "resumo": "NO AMBIENTE EMPRESARIAL ATUAL",
+            "resumo_ingles": "IN A CURRENT BUSINESS ENVIRONMENT",
+        },
+        nulls=("cpf_discente", "sigla_uf_1987_2012", "codigo_ies"),
+    ),
+    Case(
+        key="teses_c",
+        dataset_id="teses",
+        file_name="teses_2018@20261101.csv",
+        header=TESES_C,
+        values={
+            "AN_BASE": "2018",
+            "CD_ENTIDADE_CAPES": "33004153",
+            "DT_TITULACAO": "09DEC2018:00:00:00",
+            "IN_TRABALHO_MESMA_AREA": "0",
+            "IN_ORIENT_PARTICIPOU_BANCA": "1",
+            "IN_TCC_COM_VINCULO_PRODUCAO": "SIM",
+            "ID_ADD_PRODUCAO_VINCULO_CT": "27406169 | 27406170",
+            "NR_PAGINAS": "-1",
+        },
+        schema={
+            "codigo_ies": "string",
+            "possui_vinculo_producao": "bool",
+            "codigos_add_producao_vinculo": "string",
+            "quantidade_paginas": "int64",
+        },
+        first_row={
+            "codigo_ies": "33004153",
+            "texto_data_defesa": "09DEC2018:00:00:00",
+            "possui_vinculo_producao": True,
+            "codigos_add_producao_vinculo": "27406169 | 27406170",
+            "atua_na_mesma_area": False,
+            "orientador_participou_banca": True,
+            "quantidade_paginas": -1,  # só a coluna de 1987 a 2012 tem sentinela
+        },
+        nulls=("cpf_discente", "sigla_uf_1987_2012"),
+    ),
+)
+CASE_IDS = [c.key for c in CASES]
+
+
+def _convert(tmp_path: Path, case: Case, *, csv: str | None = None):
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    path = raw / case.dataset_id / case.file_name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(csv if csv is not None else case.csv, encoding="utf-8")
+    result = converter.convert(raw, lake, datasets=[case.dataset_id])
+    return result, lake
+
+
+def _parquets(lake: Path, dataset_id: str) -> list[Path]:
+    return sorted((lake / SOURCE_ID / dataset_id).rglob("*.parquet"))
+
+
+def _footer(parquet: Path) -> dict[str, str]:
+    return {
+        k.decode(): v.decode()
+        for k, v in (pq.read_schema(parquet).metadata or {}).items()
+    }
+
+
+# --- contracts packaged with the fetcher -------------------------------------------
+
+
+def test_cases_cover_every_dataset_and_era() -> None:
+    assert {c.dataset_id for c in CASES} == set(DATASETS)
+    assert len(CASES) == 6
+
+
+@pytest.mark.parametrize("dataset_id", DATASETS)
+def test_contract_is_packaged_and_found_by_importlib_resources(
+    dataset_id: str,
+) -> None:
+    resource = (
+        resources.files("capes_fetcher") / "contratos" / f"{dataset_id}.columns.toml"
+    )
+    assert resource.is_file()
+
+    contract = contrato(dataset_id)
+
+    assert isinstance(contract, DataContract)
+    assert contract.dataset_id == dataset_id
+    assert contract.version == 2
+    assert contract.conformado
+    assert contract.colunas_extras == "erro"
+    assert contrato(dataset_id) is contract  # cached
+
+
+def test_every_packaged_contract_belongs_to_a_dataset() -> None:
+    folder = resources.files("capes_fetcher") / "contratos"
+    names = {
+        item.name.removesuffix(".columns.toml")
+        for item in folder.iterdir()
+        if item.name.endswith(".columns.toml")
+    }
+    assert names == set(DATASETS)
+
+
+def test_missing_contract_is_an_error() -> None:
+    with pytest.raises(FileNotFoundError, match="nao-existe"):
+        contrato("nao-existe")
+
+
+@pytest.mark.parametrize("dataset_id", DATASETS)
+def test_contract_definition_names_and_descriptions(dataset_id: str) -> None:
+    contract = contrato(dataset_id)
+
+    contract.check_definition()
+    for f in contract.fields:
+        assert f.description, f"{dataset_id}.{f.name} sem descricao"
+        assert f.nome_na_fonte, f"{dataset_id}.{f.name} sem nome_na_fonte"
+        assert nome_conforma(f.name), f"{dataset_id}.{f.name} fora do padrão"
+        # A descrição vai para os docs: frase com ponto final.
+        assert f.description.rstrip().endswith("."), f"{dataset_id}.{f.name}"
+        if f.tipo and f.tipo.startswith(("decimal", "float", "int")):
+            assert f.unidade, f"{dataset_id}.{f.name} sem unidade"
+            assert f.separador_decimal in (",", "."), f"{dataset_id}.{f.name}"
+
+
+@pytest.mark.parametrize("dataset_id", DATASETS)
+def test_contract_survives_a_toml_round_trip(dataset_id: str) -> None:
+    contract = contrato(dataset_id)
+
+    again = DataContract.from_toml(contract.to_toml())
+
+    assert again.sha256() == contract.sha256()
+    assert [f.name for f in again.fields] == [f.name for f in contract.fields]
+
+
+# A tabela de sinônimos do conversor antigo (chave normalizada -> coluna do contrato).
+SINONIMOS_HISTORICOS = {
+    "ano_base": ["anobase", "an_base"],
+    "codigo_programa": ["codigoprograma", "cd_programa"],
+    "nome_programa": ["nomeprograma", "nm_programa"],
+    "codigo_ies": ["codigoies", "cd_entidade_ensino", "cd_entidade_capes"],
+    "nome_ies": ["nomeies", "nm_entidade_ensino"],
+    "sigla_ies": ["siglaies", "sg_entidade_ensino"],
+    "titulo": ["titulotese", "titulo_tese", "nm_producao", "ds_titulo"],
+    "nome_discente": ["autor", "nm_autor", "nm_discente"],
+    "cpf_discente": ["documentodiscente", "nr_documento_discente"],
+    "nome_orientador_1": ["orientador", "orientador_1", "orientador1", "nm_orientador"],
+    "nome_coorientador_1": [
+        "coorientador",
+        "coorientador_1",
+        "coorientador1",
+        "nm_coorientador",
+    ],
+    "resumo": ["resumotese", "ds_resumo"],
+    "resumo_ingles": ["ds_abstract"],
+    "palavras_chave": ["palavraschave", "ds_palavra_chave"],
+    "nome_grau_academico": ["grauacademico", "nm_grau_academico", "nivel"],
+    "nome_grande_area": ["grandearea", "nm_grande_area_conhecimento"],
+    "nome_area_conhecimento": ["areaconhecimento", "nm_area_conhecimento"],
+    "nome_area_avaliacao": ["areaavaliacao", "nm_area_avaliacao"],
+    "texto_data_defesa": ["datadefesa", "dt_titulacao", "dt_defesa"],
+    "url_do_texto_completo": ["linktese", "ds_url_texto_completo"],
+}
+
+
+def test_contract_keeps_every_historical_header_synonym() -> None:
+    """Cada sinônimo da tabela do conversor antigo casa com a coluna que ele nomeava
+    (o casamento ignora caixa, acento e pontuação)."""
+    fields = {f.name: f for f in contrato("teses").fields}
+    for name, sinonimos in SINONIMOS_HISTORICOS.items():
+        aceitos = {fold_name(s) for s in fields[name].source_names}
+        for sinonimo in sinonimos:
+            assert fold_name(sinonimo) in aceitos, (name, sinonimo)
+
+
+# --- one conversion per dataset and era --------------------------------------------
+
+
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
+def test_dataset_is_converted_with_names_and_types_of_the_contract(
+    case: Case, tmp_path: Path
+) -> None:
+    result, lake = _convert(tmp_path, case)
+
+    assert (result.converted, result.skipped, result.errors) == (1, 0, [])
+    [parquet] = _parquets(lake, case.dataset_id)
+    schema = pq.read_schema(parquet)
+    types = {f.name: str(f.type) for f in schema}
+    for name, expected in case.schema.items():
+        assert types[name] == expected, name
+    # Todas as colunas do contrato, na ordem dele (a que a era não tem vem nula).
+    assert schema.names == [f.name for f in contrato(case.dataset_id).fields]
+    for f in schema:
+        assert not pa.types.is_large_string(f.type), f.name
+        assert not pa.types.is_null(f.type), f.name
+        assert not pa.types.is_dictionary(f.type), f.name
+        expected = tipos_logicos_esperados(f.name)
+        if expected is not None:
+            assert tipo_logico_de_arrow(str(f.type)) in expected, f.name
+    assert check_dataset(lake / SOURCE_ID / case.dataset_id) == []
+
+
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
+def test_dataset_values_are_parsed(case: Case, tmp_path: Path) -> None:
+    _, lake = _convert(tmp_path, case)
+
+    [parquet] = _parquets(lake, case.dataset_id)
+    table = pq.read_table(parquet)
+    assert table.num_rows == 2
+    first = {name: table.column(name)[0].as_py() for name in table.schema.names}
+    for name, expected in case.first_row.items():
+        assert first[name] == expected, name
+
+
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
+def test_columns_of_other_eras_are_null_and_listed_as_missing(
+    case: Case, tmp_path: Path
+) -> None:
+    _, lake = _convert(tmp_path, case)
+
+    [parquet] = _parquets(lake, case.dataset_id)
+    table = pq.read_table(parquet)
+    missing = json.loads(_footer(parquet).get("quantilica.missing_columns", "[]"))
+    for name in case.nulls:
+        assert table.column(name).null_count == table.num_rows, name
+        assert name in missing, name
+
+
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
+def test_footer_records_schema_contract_and_converter(
+    case: Case, tmp_path: Path
+) -> None:
+    _, lake = _convert(tmp_path, case)
+
+    [parquet] = _parquets(lake, case.dataset_id)
+    meta = _footer(parquet)
+    assert meta["quantilica.schema_version"] == "2"
+    assert meta["quantilica.contract.version"] == "2"
+    assert meta["quantilica.contract.id"] == case.dataset_id
+    assert meta["quantilica.source_id"] == SOURCE_ID
+    assert meta["quantilica.dataset_id"] == case.dataset_id
+    assert meta["quantilica.contract.sha256"] == contrato(case.dataset_id).sha256()
+    assert "capes-fetcher" in meta["quantilica.converter"]
+    descriptor = json.loads(
+        (lake / SOURCE_ID / case.dataset_id / "_dataset.json").read_text()
+    )
+    assert descriptor["schema_version"] == 2
+    assert descriptor["contract_version"] == 2
+    assert descriptor["dataset_id"] == case.dataset_id
+    assert descriptor["partition_keys"] == ["ano"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
+def test_raw_header_with_other_case_and_accents_still_matches(
+    case: Case, tmp_path: Path
+) -> None:
+    header = ";".join(case.header).upper()
+    rows = "\n".join((case.row(), case.row()))
+
+    result, lake = _convert(tmp_path, case, csv=f"{header}\n{rows}\n")
+
+    assert result.errors == []
+    [parquet] = _parquets(lake, case.dataset_id)
+    assert pq.read_schema(parquet).names == [
+        f.name for f in contrato(case.dataset_id).fields
+    ]
+
+
+@pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
+def test_column_the_contract_does_not_declare_fails_with_its_name(
+    case: Case, tmp_path: Path
+) -> None:
+    header = ";".join([*case.header, "COLUNA_NOVA_DA_FONTE"])
+    csv = f"{header}\n{case.row()};x\n"
+
+    result, lake = _convert(tmp_path, case, csv=csv)
+
+    assert result.converted == 0
+    assert len(result.errors) == 1
+    assert "COLUNA_NOVA_DA_FONTE" in result.errors[0]
+    assert not _parquets(lake, case.dataset_id)
+
+
+# --- sentinels, flags, leading zeros and cast failures -----------------------------
+
+
+def test_codes_keep_leading_zeros_and_alphanumerics(tmp_path: Path) -> None:
+    case = CASES[0]
+    csv = case.csv.replace("33004064077D3", "00004064077D3")
+
+    _, lake = _convert(tmp_path, case, csv=csv)
+
+    [parquet] = _parquets(lake, case.dataset_id)
+    table = pq.read_table(parquet)
+    assert table.column("codigo_curso")[0].as_py() == "00004064077D3"
+    assert table.column("codigo_area_avaliacao")[0].as_py() == "07"
+
+
+def test_year_sentinel_and_negative_counts_become_null(tmp_path: Path) -> None:
+    case = CASES[3]  # teses, layout de 1987 a 2012
+    csv = case.csv.replace(";-1;150;", ";3;-1;")
+
+    _, lake = _convert(tmp_path, case, csv=csv)
+
+    [parquet] = _parquets(lake, case.dataset_id)
+    row = pq.read_table(parquet).to_pylist()[0]
+    assert row["quantidade_volumes_1987_2012"] == 3
+    assert row["quantidade_paginas_1987_2012"] is None
+
+
+def test_values_that_do_not_parse_fail_with_column_and_examples(
+    tmp_path: Path,
+) -> None:
+    case = CASES[0]
+    csv = case.csv.replace("2013;CIÊNCIAS", "2013;CIÊNCIAS").replace(";9999;", ";abc;")
+
+    result, lake = _convert(tmp_path, case, csv=csv)
+
+    assert result.converted == 0
+    [erro] = result.errors
+    assert "ano_inicio_previsto" in erro
+    assert "abc" in erro
+    assert not _parquets(lake, case.dataset_id)
+
+
+def test_year_without_value_goes_to_the_quarantine_partition(tmp_path: Path) -> None:
+    case = CASES[0]
+    csv = "\n".join((";".join(case.header), case.row(), case.row(AN_BASE="")))
+
+    result, lake = _convert(tmp_path, case, csv=csv + "\n")
+
+    assert result.errors == []
+    parts = sorted(
+        p.name for p in (lake / SOURCE_ID / "cursos").iterdir() if p.is_dir()
+    )
+    assert parts == ["ano=2013", "ano=__HIVE_DEFAULT_PARTITION__"]
+    quarantine = next((lake / SOURCE_ID / "cursos").glob("ano=__HIVE*/*.parquet"))
+    assert pq.read_schema(quarantine).field("ano_base").type == pa.int32()
+    assert pl.read_parquet(quarantine)["ano_base"][0] is None
+
+
+def test_every_synonym_header_reaches_the_same_column(tmp_path: Path) -> None:
+    """Os sinônimos históricos de teses (título, autor, orientador...) caem na mesma
+    coluna do contrato, qualquer que seja a era do cabeçalho."""
+    raw = tmp_path / "raw" / "teses"
+    raw.mkdir(parents=True)
+    variants = {
+        "teses_2001@20261101.csv": "AnoBase;TituloTese;Autor;Orientador_1;DataDefesa",
+        "teses_2002@20261101.csv": "AN_BASE;NM_PRODUCAO;NM_DISCENTE;NM_ORIENTADOR;"
+        "DT_TITULACAO",
+        "teses_2003@20261101.csv": "an_base;ds_titulo;nm_autor;orientador;dt_defesa",
+        "teses_2004@20261101.csv": "AN_BASE;Titulo_Tese;NM_AUTOR;Orientador1;"
+        "DataDefesa",
+    }
+    for name, header in variants.items():
+        ano = name.split("_")[1][:4]
+        (raw / name).write_text(f"{header}\n{ano};T;A;O;01/01/2000\n", "utf-8")
+
+    result = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert result.errors == []
+    assert result.converted == 4
+    for ano in ("2001", "2002", "2003", "2004"):
+        [parquet] = (tmp_path / "lake" / "capes" / "teses" / f"ano={ano}").glob(
+            "*.parquet"
+        )
+        row = pq.read_table(parquet).to_pylist()[0]
+        assert (row["titulo"], row["nome_discente"], row["nome_orientador_1"]) == (
+            "T",
+            "A",
+            "O",
+        )
+        assert row["texto_data_defesa"] == "01/01/2000"
+
+
+# --- reconversion ------------------------------------------------------------------
+
+
+def test_second_run_skips_the_typed_parquet(tmp_path: Path) -> None:
+    case = CASES[0]
+    _, lake = _convert(tmp_path, case)
+
+    result = converter.convert(tmp_path / "raw", lake, datasets=["cursos"])
+
+    assert (result.converted, result.skipped, result.errors) == (0, 1, [])
+
+
+def test_parquet_written_without_contract_is_converted_again(tmp_path: Path) -> None:
+    """Lake da versão anterior (texto, sem contrato): a primeira rodada o refaz."""
+    case = CASES[0]
+    raw, lake = tmp_path / "raw", tmp_path / "lake"
+    path = raw / "cursos" / case.file_name
+    path.parent.mkdir(parents=True)
+    path.write_text(case.csv, encoding="utf-8")
+    from quantilica.analytics.lake import LakeWriter
+    from quantilica.core.lake import (
+        DatasetDescriptor,
+        composite_file_key,
+        partition_types_for,
+    )
+
+    writer = LakeWriter(
+        lake / SOURCE_ID / "cursos",
+        DatasetDescriptor(
+            source_id=SOURCE_ID,
+            dataset_id="cursos",
+            alias="cursos",
+            partition_keys=["ano"],
+            partition_types=partition_types_for(["ano"]),
+        ),
+    )
+    writer.write_polars(
+        pl.read_csv(path, separator=";", infer_schema=False).rename(
+            lambda c: c.lower()
+        ),
+        src=path,
+        partitions={"ano": 2013},
+        file_key_name=composite_file_key(path, None).lower(),
+        origin_outputs=[
+            output_id({"ano": 2013}, composite_file_key(path, None).lower())
+        ],
+    )
+
+    result = converter.convert(raw, lake, datasets=["cursos"])
+
+    assert result.errors == []
+    assert result.converted == 1
+    assert result.skipped == 0
+    [parquet] = _parquets(lake, "cursos")
+    assert str(pq.read_schema(parquet).field("ano_base").type) == "int32"

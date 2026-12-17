@@ -7,8 +7,8 @@ from pathlib import Path
 
 from capes_fetcher.lake import converter
 
-_CURSOS = "AN_BASE;CD_CURSO\n2013;1\n2013;2\n"
-_OUTRO = "AN_BASE;CD_CURSO\n2014;1\n2014;3\n"  # mesmo tamanho, outro conteudo
+_CURSOS = "AN_BASE;CD_CURSO_PPG\n2013;1\n2013;2\n"
+_OUTRO = "AN_BASE;CD_CURSO_PPG\n2014;1\n2014;3\n"  # mesmo tamanho, outro conteudo
 
 
 def _plano(raw: Path) -> dict[str, tuple[str | None, str | None]]:
