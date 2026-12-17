@@ -7,6 +7,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Contrato de colunas por dataset** (`src/capes_fetcher/contratos/<dataset_id>.columns.toml`, empacotado com o fetcher e lido por `capes_fetcher.lake.contrato()`): nomes descritivos, nome na fonte de todos os layouts (com os sinônimos de cabeçalho que o conversor reconhecia), tipo, sentinelas, descrição e unidade de cada coluna de `teses` (86 colunas), `programas` (34) e `cursos` (28). A tabela Variáveis das páginas em `docs/datasets/` passa a derivar dele.
+
+### Alterado
+
+- **BREAKING (para quem lê o lake): o Parquet passa a ser tipado e os nomes das colunas mudam** (`contract_version` 2, `quantilica.schema_version` 2). `ano_base` e os anos de início viram `int32`; páginas e volumes viram inteiros (`-1` vira nulo); os indicadores `IN_REDE` (`SIM`/`NÃO`), `IN_ORIENT_PARTICIPOU_BANCA`, `IN_TRABALHO_MESMA_AREA` e `IN_TCC_COM_VINCULO_PRODUCAO` viram lógicos; `AN_INICIO_PREVISTO = 9999` vira nulo; códigos continuam texto. As datas seguem como texto (colunas `texto_data_*`), porque o motor de conversão ainda não lê `DDMMMAAAA:HH:MM:SS` nem `DD/MM/AAAA HH:MM:SS`. Exemplos de nomes: `an_base` → `ano_base`, `nm_grau_curso` → `nome_grau_curso`, `sg_uf_programa` → `sigla_uf`, `cd_programa_ies` → `codigo_programa`, `cd_entidade_capes` → `codigo_ies`, `in_rede` → `em_rede`, `autor` → `nome_discente`, `orientador` → `nome_orientador_1`, `documento_discente` → `cpf_discente`, `abstract` → `resumo_ingles`, `data_defesa` → `texto_data_defesa`, `nr_paginas` → `quantidade_paginas`. Um lake gerado por versões anteriores é reconvertido, arquivo a arquivo, na primeira rodada (o Parquet sem contrato não conta como em dia); apague `capes/<dataset>` do lake antes se quiser garantir que não reste Parquet antigo, sem contrato, de um bruto que saiu do acervo.
+- Onde a fonte muda o nome da coluna entre layouts e o conversor anterior mantinha uma coluna por layout (por exemplo `regiao` em 1987 a 2012 e `nm_regiao` depois), o lake continua com uma coluna por layout; a do layout mais antigo leva o sufixo do período (`nome_regiao_1987_2012`, `ano_inicio_programa` para 2013 a 2016 e `ano_inicio_programa_desde_2017`).
+- Uma coluna do CSV que o contrato não declara faz a conversão do arquivo falhar, com o nome da coluna na mensagem; antes ela era gravada como texto. O mesmo vale para um arquivo com duas colunas sinônimas ao mesmo tempo (por exemplo `CD_ENTIDADE_ENSINO` e `CD_ENTIDADE_CAPES`), que antes mantinha a segunda com o nome normalizado. Um ano-base que não é número também derruba a conversão do arquivo (antes ia para a partição de quarentena); o ano-base vazio continua indo para a quarentena.
+- O extra `analysis` passa a depender de um `quantilica-analytics` (e de um `quantilica-core`) com contrato de colunas tipado (`DataContract.from_toml`, `write_polars(contract=)`, `SCHEMA_VERSION`); os pisos de versão são fixados na release.
+- A mensagem de erro de conversão de um arquivo passa a ter todas as linhas do erro do motor (antes, só a primeira), para que a coluna que falhou apareça.
+- Documentação: `docs/datasets/teses.md` passa a dizer que o bruto tem os 38 arquivos de 1987 a 2024 (a página dizia que faltavam 2017 e 2021) e que o layout C começa em 2017.
+
 ## [0.6.4] - 2026-12-16
 
 ### Alterado

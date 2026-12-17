@@ -51,6 +51,37 @@ quantilica capes sync -o /data/capes
 quantilica capes convert -i /data/capes --lake /data/lake
 ```
 
+## Parquet tipado e contrato de colunas
+
+O lake de `teses`, `programas` e `cursos` é **tipado**, com nomes descritivos em
+português (`NM_GRAU_CURSO` → `nome_grau_curso`, `SG_UF_PROGRAMA` → `sigla_uf`,
+`CD_CURSO_PPG` → `codigo_curso`). `ano_base` e os anos de início são `int32`, as
+páginas e os volumes são inteiros, os indicadores (`IN_REDE`, `IN_ORIENT_PARTICIPOU_BANCA`...)
+são lógicos, e códigos e identificadores continuam texto (zeros à esquerda preservados).
+As datas ainda ficam como texto (colunas `texto_data_*`): os formatos da fonte
+(`DDMMMAAAA:HH:MM:SS` e `DD/MM/AAAA HH:MM:SS`) não têm leitor no motor de conversão.
+
+Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml`
+empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no
+lake, o nome (ou nomes, um por layout da fonte, incluindo os sinônimos de cabeçalho que o
+conversor anterior reconhecia) na fonte, o tipo, as sentinelas que viram nulo e a descrição
+e a unidade que alimentam a documentação. O conversor o lê por
+`capes_fetcher.lake.contrato(dataset_id)`; o rodapé do Parquet registra
+`quantilica.schema_version`, `quantilica.contract.version` e a contagem de valores que
+viraram nulo por falha de conversão (`quantilica.cast_nulls`).
+
+- Os layouts da fonte mudam com os anos (três em `teses`, dois em `programas`, um em
+  `cursos`): o contrato declara as colunas de todos, e a coluna que o layout de um arquivo
+  não tem fica nula naquele Parquet.
+- Uma coluna do CSV que o contrato não declara **faz a conversão do arquivo falhar**, com o
+  nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de
+  reconverter.
+- Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas;
+  abaixo disso vira nulo e é contado no rodapé. Um ano-base que não é número derruba a
+  conversão do arquivo; o ano-base vazio vai para a partição de quarentena.
+- Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos,
+  sem `--force`; um lake gerado por versões anteriores é reconvertido na primeira rodada.
+
 ## Cobertura do catálogo
 
 O CKAN da CAPES publica 88 pacotes (2026-11-28), fatias por era de 27 temas.

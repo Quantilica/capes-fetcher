@@ -20,7 +20,7 @@ O fetcher guarda cada versão baixada com a data de coleta no nome do arquivo (`
 
 ## Como os conjuntos se relacionam
 
-- `programas`, `cursos` e `teses` compartilham o código do programa: `cd_programa_ies` (programas e cursos) é o mesmo código que `codigo_programa` em `teses`, com 13 caracteres, cujos 8 primeiros dígitos correspondem ao código da instituição na CAPES (`cd_entidade_capes`), segundo a documentação da CAPES. Numa amostra de 2024, os 126 programas presentes em `teses` constam todos em `programas`, e os 4.635 programas de `cursos` constam todos em `programas`.
+- `programas`, `cursos` e `teses` compartilham o código do programa: `codigo_programa` é o mesmo nos três (texto de 13 caracteres, cujos 8 primeiros dígitos correspondem ao código da instituição na CAPES, `codigo_ies`, segundo a documentação da CAPES). Numa amostra de 2024, os 126 programas presentes em `teses` constam todos em `programas`, e os 4.635 programas de `cursos` constam todos em `programas`.
 - Um programa tem um ou mais cursos (mestrado, doutorado); uma tese ou dissertação pertence a um programa.
 - Os pacotes da CAPES cobrem outros temas (bolsas, produção intelectual, docentes, periódicos, entre outros) que o fetcher cataloga, mas ainda não baixa nem converte.
 
@@ -31,4 +31,4 @@ O fetcher guarda cada versão baixada com a data de coleta no nome do arquivo (`
 | 2013 | Os dados passam a vir da Plataforma Sucupira; o layout dos arquivos muda (nomes de coluna em `AN_BASE`, `CD_PROGRAMA` etc.) | `teses`, `programas`, `cursos` |
 | 2017 | Os programas ganham a coluna `NM_AREA_BASICA` e perdem a coluna de clientela da Avaliação Quadrienal 2017; `ANO_INICIO_PROGRAMA` passa a `AN_INICIO_PROGRAMA` | `programas` |
 
-Os nomes de coluna e os formatos de data variam entre esses grupos de anos; as páginas de cada dataset listam as colunas por período.
+Os nomes de coluna e os formatos de data variam entre esses grupos de anos. No lake, as colunas têm nomes descritivos em português e tipos (inteiros, lógicos e texto) definidos pelo contrato de colunas do fetcher; a coluna que só existe em alguns layouts fica nula nos demais, e as datas seguem como texto (colunas `texto_data_*`), porque o motor de conversão ainda não lê os formatos da fonte. O dicionário de cada coluna (nome na fonte, tipo, descrição e unidade) está na tabela Variáveis de cada página.

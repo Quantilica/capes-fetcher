@@ -1,215 +1,215 @@
 {
   "fonte": "capes",
   "dataset": "programas",
-  "gerado_em": "2026-11-09T13:58:34+00:00",
+  "gerado_em": "2026-12-17T11:22:27+00:00",
   "particoes": [
     "ano"
   ],
   "colunas": [
     {
-      "nome": "an_base",
+      "nome": "ano_base",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "nm_grande_area_conhecimento",
+      "nome": "nome_grande_area",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_area_conhecimento",
+      "nome": "nome_area_conhecimento",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_subarea_conhecimento",
+      "nome": "nome_area_basica",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_especialidade",
+      "nome": "nome_subarea_conhecimento",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cd_area_avaliacao",
+      "nome": "nome_especialidade",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_area_avaliacao",
+      "nome": "codigo_area_avaliacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cd_entidade_capes",
+      "nome": "nome_area_avaliacao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cd_entidade_emec",
+      "nome": "codigo_ies",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "sg_entidade_ensino",
+      "nome": "codigo_ies_emec",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_entidade_ensino",
+      "nome": "sigla_ies",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cs_status_juridico",
+      "nome": "nome_ies",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ds_dependencia_administrativa",
+      "nome": "em_rede",
       "tipos": [
-        "large_string"
+        "bool"
       ]
     },
     {
-      "nome": "ds_organizacao_academica",
+      "nome": "sigla_ies_rede",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_regiao",
+      "nome": "status_juridico",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_municipio_programa_ies",
+      "nome": "dependencia_administrativa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_modalidade_programa",
+      "nome": "organizacao_academica",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cd_programa_ies",
+      "nome": "nome_regiao",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_programa_ies",
+      "nome": "sigla_uf",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_programa_idioma",
+      "nome": "nome_municipio",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "sg_uf_programa",
+      "nome": "nome_modalidade_programa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "nm_grau_programa",
+      "nome": "codigo_programa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "cd_conceito_programa",
+      "nome": "nome_programa",
       "tipos": [
-        "large_string"
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_programa_idioma",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_grau_programa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "conceito_programa",
+      "tipos": [
+        "string"
       ]
     },
     {
       "nome": "ano_inicio_programa",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "an_inicio_curso",
+      "nome": "ano_inicio_programa_desde_2017",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
-      "nome": "in_rede",
+      "nome": "anos_inicio_cursos",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "sg_entidade_ensino_rede",
+      "nome": "situacao_programa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "ds_situacao_programa",
+      "nome": "texto_data_situacao_programa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "dt_situacao_programa",
+      "nome": "codigo_foto_programa_ies",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "id_add_foto_programa_ies",
+      "nome": "codigo_foto_programa",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "id_add_foto_programa",
+      "nome": "clientela_quadrienal_2017",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ds_clientela_quadrienal_2017",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_area_basica",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "an_inicio_programa",
-      "tipos": [
-        "large_string"
+        "string"
       ]
     }
   ],
-  "arquivos": 3
+  "arquivos": 2
 }

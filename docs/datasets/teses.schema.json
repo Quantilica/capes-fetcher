@@ -1,7 +1,7 @@
 {
   "fonte": "capes",
   "dataset": "teses",
-  "gerado_em": "2026-11-10T00:59:28+00:00",
+  "gerado_em": "2026-12-17T11:22:27+00:00",
   "particoes": [
     "ano"
   ],
@@ -9,519 +9,519 @@
     {
       "nome": "ano_base",
       "tipos": [
-        "large_string"
+        "int32"
       ]
     },
     {
       "nome": "codigo_programa",
       "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "regiao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "uf",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "sigla_ies",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nome_ies",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nome_programa",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "grandeareacodigo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "grandeareadescricao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "areaconhecimentocodigo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "area_conhecimento",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "area_avaliacao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documento_discente",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "autor",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "titulo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "grau_academico",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "data_defesa",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "palavras_chave",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "volume",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "numeropaginas",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "bibliotecadepositaria",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "idioma",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "resumo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "linhapesquisa",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "urltextocompleto",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentoorientador_1",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "orientador",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentoorientador_2",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "orientador_2",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentoorientador_3",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "orientador_3",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentoorientador_4",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "orientador_4",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentocoorientador_1",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "coorientador",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentocoorientador_2",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "coorientador_2",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentocoorientador_3",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "coorientador_3",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "documentocoorientador_4",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "coorientador_4",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_add_producao_intelectual",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_producao_intelectual",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_subtipo_producao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_subtipo_producao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_area_concentracao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_area_concentracao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_linha_pesquisa",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_linha_pesquisa",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_projeto",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_projeto",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "dh_inicio_area_conc",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "dh_fim_area_conc",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "dh_inicio_linha",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "dh_fim_linha",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "abstract",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ds_keyword",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "in_trabalho_mesma_area",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_tp_vinculo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "in_orient_participou_banca",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ds_biblioteca_depositaria",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_tp_expectativa_atuacao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_expectativa_atuacao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_pessoa_discente",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "dt_matricula",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_grau_academico",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "ds_categoria_orientador",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_categoria_docente",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_regiao",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "sg_uf_ies",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_uf_ies",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "cd_grande_area_conhecimento",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "grande_area",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "cd_area_conhecimento",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "cd_subarea_conhecimento",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_subarea_conhecimento",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "cd_especialidade",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_especialidade",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nr_volume",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nr_paginas",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "nm_idioma",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "url_texto_completo",
-      "tipos": [
-        "large_string"
-      ]
-    },
-    {
-      "nome": "id_pessoa_orientador",
-      "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
       "nome": "codigo_ies",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "in_tcc_com_vinculo_producao",
+      "nome": "sigla_ies",
       "tipos": [
-        "large_string"
+        "string"
       ]
     },
     {
-      "nome": "id_add_producao_vinculo_ct",
+      "nome": "nome_ies",
       "tipos": [
-        "large_string"
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_programa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_regiao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_regiao_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sigla_uf",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "sigla_uf_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_uf",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_grande_area",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_grande_area_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_grande_area",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_grande_area_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_area_conhecimento",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_area_conhecimento_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_area_conhecimento",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_subarea_conhecimento",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_subarea_conhecimento",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_especialidade",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_especialidade",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_area_avaliacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_producao_intelectual",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_add_producao_intelectual",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_subtipo_producao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_subtipo_producao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_area_concentracao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_area_concentracao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_linha_pesquisa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_linha_pesquisa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_linha_pesquisa_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_projeto",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_projeto",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_hora_inicio_area_concentracao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_hora_fim_area_concentracao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_hora_inicio_linha_pesquisa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_hora_fim_linha_pesquisa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_discente",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_pessoa_discente",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_discente",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "titulo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_grau_academico",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_grau_academico",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "texto_data_defesa",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "palavras_chave",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "palavras_chave_ingles",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "numero_volume",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "quantidade_volumes_1987_2012",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "quantidade_paginas",
+      "tipos": [
+        "int64"
+      ]
+    },
+    {
+      "nome": "quantidade_paginas_1987_2012",
+      "tipos": [
+        "int32"
+      ]
+    },
+    {
+      "nome": "descricao_biblioteca_depositaria",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "descricao_biblioteca_depositaria_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_idioma",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_idioma_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "resumo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "resumo_ingles",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "url_do_texto_completo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "url_do_texto_completo_1987_2012",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_orientador_1",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_orientador_1",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_orientador_2",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_orientador_2",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_orientador_3",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_orientador_3",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_orientador_4",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_orientador_4",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_coorientador_1",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_coorientador_1",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_coorientador_2",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_coorientador_2",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_coorientador_3",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_coorientador_3",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "cpf_coorientador_4",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_coorientador_4",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_pessoa_orientador",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "categoria_orientador",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "categoria_docente",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "orientador_participou_banca",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "nome_tipo_vinculo",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "codigo_expectativa_atuacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "nome_expectativa_atuacao",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "atua_na_mesma_area",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "texto_data_matricula",
+      "tipos": [
+        "string"
+      ]
+    },
+    {
+      "nome": "possui_vinculo_producao",
+      "tipos": [
+        "bool"
+      ]
+    },
+    {
+      "nome": "codigos_add_producao_vinculo",
+      "tipos": [
+        "string"
       ]
     }
   ],
-  "arquivos": 5
+  "arquivos": 3
 }

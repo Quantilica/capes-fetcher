@@ -12,8 +12,11 @@ dataset:
   unidade: um programa de pós-graduação stricto sensu em um ano-base
   granularidade: {espacial: município sede do programa (com UF e região), temporal: ano-base}
   formato_bruto: "CSV por ano-base, separador ponto e vírgula, texto em Windows-1252 (nenhum arquivo conferido é UTF-8), uma linha de cabeçalho"
-  lake: {estado: convertido, particoes: [ano], chave: [ano, cd_programa_ies], colunas: 34}
-  unidades_de_medida: null
+  lake: {estado: convertido, particoes: [ano], chave: [ano, codigo_programa], colunas: 34}
+  unidades_de_medida:
+    ano_base: ano
+    ano_inicio_programa: ano
+    ano_inicio_programa_desde_2017: ano
   dados_pessoais: nenhum
   eras:
     - {desde: "2013-01", mudanca: "Primeiro layout (32 colunas): ano de início do programa em ANO_INICIO_PROGRAMA e coluna DS_CLIENTELA_QUADRIENAL_2017 (participação na Avaliação Quadrienal 2017)"}
@@ -45,9 +48,9 @@ Cadastro anual dos programas de pós-graduação stricto sensu reconhecidos no p
 | Formato bruto | CSV por ano-base, separador ponto e vírgula, texto em Windows-1252 (nenhum arquivo conferido é UTF-8), uma linha de cabeçalho |
 | Estado no lake | convertido |
 | Partições | `ano` |
-| Chave | `ano`, `cd_programa_ies` |
+| Chave | `ano`, `codigo_programa` |
 | Colunas | 34 |
-| Unidades de medida | — |
+| Unidades de medida | `ano_base`: ano; `ano_inicio_programa`: ano; `ano_inicio_programa_desde_2017`: ano |
 | Dados pessoais | nenhum |
 | Eras | 2013-01: Primeiro layout (32 colunas): ano de início do programa em ANO_INICIO_PROGRAMA e coluna DS_CLIENTELA_QUADRIENAL_2017 (participação na Avaliação Quadrienal 2017); 2017-01: Segundo layout (32 colunas): ANO_INICIO_PROGRAMA passa a AN_INICIO_PROGRAMA, entra NM_AREA_BASICA e sai DS_CLIENTELA_QUADRIENAL_2017 |
 | Revisado em | 2026-11-09 |
@@ -61,70 +64,73 @@ Cadastro anual dos programas de pós-graduação stricto sensu reconhecidos no p
 
 ## Conteúdo
 
-- Unidade de análise: um programa em um ano-base. Programas em rede aparecem uma vez, sob a instituição principal; as demais ficam em `sg_entidade_ensino_rede`.
+- Unidade de análise: um programa em um ano-base. Programas em rede aparecem uma vez, sob a instituição principal; as demais ficam em `sigla_ies_rede`.
 - Cobertura anunciada pela fonte: 2013 a 2024, em três pacotes. Número de programas, pelo metadado oficial: 3.568 em 2013, 3.765 em 2014, 3.946 em 2015, 4.186 em 2016, 4.709 em 2021, 4.594 em 2022, 4.659 em 2023 e 4.635 em 2024. Nos arquivos de 2013, 2021 e 2024 as linhas conferem com esses números (3.568, 4.709 e 4.635).
 - Cada linha é uma "foto" do programa: a fonte explica que só a última imagem homologada de cada programa vale para a avaliação e que programas podem retificar dados depois.
-- Eras: veja o cabeçalho. O arquivo de 2013 tem `ano_inicio_programa` e `ds_clientela_quadrienal_2017`; os de 2021 e 2024 têm `an_inicio_programa` e `nm_area_basica`. Os arquivos de 2014 a 2016 têm o mesmo cabeçalho que o de 2013, e os de 2017 a 2024 o mesmo que o de 2021 (cabeçalhos conferidos na listagem do bruto).
+- Eras: veja o cabeçalho. O arquivo de 2013 tem `ano_inicio_programa` e `clientela_quadrienal_2017`; os de 2021 e 2024 têm `ano_inicio_programa_desde_2017` e `nome_area_basica` (a coluna que a era não tem fica nula). Os arquivos de 2014 a 2016 têm o mesmo cabeçalho que o de 2013, e os de 2017 a 2024 o mesmo que o de 2021 (cabeçalhos conferidos na listagem do bruto).
 
 ## Variáveis
 
-Descrições dos metadados oficiais da CAPES (versões 2013 a 2016 e 2021 a 2024); onde a fonte não define a variável, a célula diz "não informado pela fonte". Todos os valores chegam ao lake como texto. Período: P1 é 2013 a 2016 e P2 é 2017 em diante.
+A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". Colunas de data e hora ficam como texto (prefixo `texto_`), porque os formatos da fonte (`DDMMMAAAA:HH:MM:SS` e `DD/MM/AAAA HH:MM:SS`) ainda não têm leitor no motor de conversão. A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição. Os layouts são P1 (2013 a 2016) e P2 (2017 em diante).
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
-| `ano` | `AN_BASE` (valor da coluna) | inteiro (partição) | Ano da partição, tirado do ano-base de cada linha (`an_base`); o ano do nome do arquivo só vale se o arquivo não tiver essa coluna. Coincide com o ano do nome nos arquivos conferidos | ano de 4 dígitos | todos |
-| `an_base` | `AN_BASE` | texto | Ano de referência das atividades declaradas pelo programa | ano de 4 dígitos | todos |
-| `nm_grande_area_conhecimento` | `NM_GRANDE_AREA_CONHECIMENTO` | texto | Nome da grande área de conhecimento do programa | 9 valores na amostra de 2024 | todos |
-| `nm_area_conhecimento` | `NM_AREA_CONHECIMENTO` | texto | Nome da área de conhecimento do programa | — | todos |
-| `nm_area_basica` | `NM_AREA_BASICA` | texto | Menor nível de área do conhecimento especificado pelo programa no ato da proposta | — | P2 |
-| `nm_subarea_conhecimento` | `NM_SUBAREA_CONHECIMENTO` | texto | Nome da subárea de conhecimento do programa | `NÃO SE APLICA` quando não se aplica | todos |
-| `nm_especialidade` | `NM_ESPECIALIDADE` | texto | Nome da especialidade do conhecimento do programa | `NÃO SE APLICA` quando não se aplica | todos |
-| `cd_area_avaliacao` | `CD_AREA_AVALIACAO` | texto | Código identificador da área de avaliação do programa | número, como texto | todos |
-| `nm_area_avaliacao` | `NM_AREA_AVALIACAO` | texto | Nome da área de avaliação do programa | — | todos |
-| `cd_entidade_capes` | `CD_ENTIDADE_CAPES` | texto | Código da instituição de ensino superior na CAPES | 8 dígitos | todos |
-| `cd_entidade_emec` | `CD_ENTIDADE_EMEC` | texto | Código e-MEC da instituição de ensino superior | `NI` aparece em alguns registros (amostra de cursos de 2013) | todos |
-| `sg_entidade_ensino` | `SG_ENTIDADE_ENSINO` | texto | Sigla da instituição de ensino superior do programa; em programa em rede, a da instituição principal | — | todos |
-| `nm_entidade_ensino` | `NM_ENTIDADE_ENSINO` | texto | Nome da instituição de ensino superior do programa; em programa em rede, o da instituição principal | — | todos |
-| `in_rede` | `IN_REDE` | texto | Indica se o programa pertence a uma rede | `SIM`, `NÃO` | todos |
-| `sg_entidade_ensino_rede` | `SG_ENTIDADE_ENSINO_REDE` | texto | Siglas das instituições associadas à principal quando o programa é em rede | lista de siglas; `NA` quando não se aplica | todos |
-| `cs_status_juridico` | `CS_STATUS_JURIDICO` | texto | Classificação da natureza jurídica da instituição | `FEDERAL`, `ESTADUAL`, `MUNICIPAL`, `PARTICULAR` | todos |
-| `ds_dependencia_administrativa` | `DS_DEPENDENCIA_ADMINISTRATIVA` | texto | Dependência administrativa da instituição | `PÚBLICA`, `PRIVADA` | todos |
-| `ds_organizacao_academica` | `DS_ORGANIZACAO_ACADEMICA` | texto | Organização acadêmica da instituição (Decreto nº 5.773/2006, segundo a fonte) | por exemplo `UNIVERSIDADE`, `FACULDADE`, `CENTRO UNIVERSITÁRIO` | todos |
-| `nm_regiao` | `NM_REGIAO` | texto | Nome da região sede do programa | `NORTE`, `NORDESTE`, `SUDESTE`, `SUL`, `CENTRO-OESTE` | todos |
-| `sg_uf_programa` | `SG_UF_PROGRAMA` | texto | Sigla da unidade da federação sede do programa | sigla de 2 letras | todos |
-| `nm_municipio_programa_ies` | `NM_MUNICIPIO_PROGRAMA_IES` | texto | Nome do município sede do programa | — | todos |
-| `nm_modalidade_programa` | `NM_MODALIDADE_PROGRAMA` | texto | Modalidade do programa: acadêmico ou profissional | `ACADÊMICO`, `PROFISSIONAL` | todos |
-| `cd_programa_ies` | `CD_PROGRAMA_IES` | texto | Código do programa na CAPES, gerado a partir do código da instituição; os 8 primeiros dígitos são o `CD_ENTIDADE_CAPES` | 13 caracteres, como `10001018041P7` | todos |
-| `nm_programa_ies` | `NM_PROGRAMA_IES` | texto | Nome do programa, informado pela instituição e aprovado pelo Ministério da Educação | — | todos |
-| `nm_programa_idioma` | `NM_PROGRAMA_IDIOMA` | texto | Nome do programa em inglês, informado pela instituição | — | todos |
-| `nm_grau_programa` | `NM_GRAU_PROGRAMA` | texto | Nível acadêmico do programa | `MESTRADO`, `DOUTORADO`, `MESTRADO/DOUTORADO`, `MESTRADO PROFISSIONAL`, `DOUTORADO PROFISSIONAL`, `MESTRADO PROFISSIONAL/DOUTORADO PROFISSIONAL` | todos |
-| `cd_conceito_programa` | `CD_CONCEITO_PROGRAMA` | texto | Nota ou conceito do programa. Segundo a fonte, varia de 3 a 7 para os cursos recomendados/reconhecidos pela CAPES e pelo CNE | amostra de 2024: `1` a `7` e `A` (179 programas); a fonte não explica `A` | todos |
-| `ano_inicio_programa` | `ANO_INICIO_PROGRAMA` | texto | Ano de início do programa | ano de 4 dígitos | P1 |
-| `an_inicio_programa` | `AN_INICIO_PROGRAMA` | texto | Ano de início do programa | ano de 4 dígitos | P2 |
-| `an_inicio_curso` | `AN_INICIO_CURSO` | texto | Ano de início de cada curso do programa. Quando o grau é mestrado/doutorado, concatena os anos de início de cada um; com um só ano, é o do curso do grau existente | `2001/2005` (um ou dois anos separados por barra) | todos |
-| `ds_situacao_programa` | `DS_SITUACAO_PROGRAMA` | texto | Situação do programa no ano de referência | `EM FUNCIONAMENTO`, `EM DESATIVACAO` | todos |
-| `dt_situacao_programa` | `DT_SITUACAO_PROGRAMA` | texto | Data de início da situação do programa no ano de referência | formato `28AUG2019:00:00:00` | todos |
-| `id_add_foto_programa_ies` | `ID_ADD_FOTO_PROGRAMA_IES` | texto | Identificador da "foto" do último envio do programa referente à instituição (a principal, em programa em rede) | identificador numérico | todos |
-| `id_add_foto_programa` | `ID_ADD_FOTO_PROGRAMA` | texto | Identificador da "foto" do último envio do programa | identificador numérico | todos |
-| `ds_clientela_quadrienal_2017` | `DS_CLIENTELA_QUADRIENAL_2017` | texto | Identificador de participação do programa como grupo de clientela na Avaliação Quadrienal 2017 | `AVALIAÇÃO`, `AVALIAÇÃO PROFs`, `NÃO` (amostra de 2013) | P1 |
+| `ano_base` | `AN_BASE` | inteiro | Ano-base das atividades declaradas pelo programa à CAPES, com quatro dígitos. É também a origem da partição `ano` do lake. | ano | — |
+| `nome_grande_area` | `NM_GRANDE_AREA_CONHECIMENTO` | texto | Nome da grande área de conhecimento do programa (por exemplo, Ciências da Saúde, Engenharias, Multidisciplinar). | — | — |
+| `nome_area_conhecimento` | `NM_AREA_CONHECIMENTO` | texto | Nome da área de conhecimento do programa, na tabela de áreas do conhecimento da CAPES. | — | — |
+| `nome_area_basica` | `NM_AREA_BASICA` | texto | Nome da área básica do conhecimento do programa, nível da tabela de áreas entre a área e a subárea. Só existe a partir do arquivo de 2017; antes fica nulo. | — | — |
+| `nome_subarea_conhecimento` | `NM_SUBAREA_CONHECIMENTO` | texto | Nome da subárea de conhecimento do programa; a fonte usa NÃO SE APLICA quando não há. | — | — |
+| `nome_especialidade` | `NM_ESPECIALIDADE` | texto | Nome da especialidade do conhecimento do programa; a fonte usa NÃO SE APLICA quando não há. | — | — |
+| `codigo_area_avaliacao` | `CD_AREA_AVALIACAO` | texto | Código da área de avaliação do programa; número de 1 ou 2 dígitos, guardado como texto. | — | — |
+| `nome_area_avaliacao` | `NM_AREA_AVALIACAO` | texto | Nome da área de avaliação do programa, a que a CAPES o vincula para fins de avaliação. | — | — |
+| `codigo_ies` | `CD_ENTIDADE_CAPES` | texto | Código da instituição de ensino superior (IES) na CAPES, com 8 dígitos. | — | — |
+| `codigo_ies_emec` | `CD_ENTIDADE_EMEC` | texto | Código da instituição no cadastro e-MEC do Ministério da Educação; número de 1 a 7 dígitos, e a fonte usa NI quando não há. | — | — |
+| `sigla_ies` | `SG_ENTIDADE_ENSINO` | texto | Sigla da instituição de ensino superior do programa, como a fonte publica (pode trazer o campus, como UNESP/ARAR). | — | — |
+| `nome_ies` | `NM_ENTIDADE_ENSINO` | texto | Nome da instituição de ensino superior do programa. | — | — |
+| `em_rede` | `IN_REDE` | lógico | Verdadeiro quando o programa é oferecido em rede, com mais de uma instituição (SIM na fonte); falso quando não é (NÃO). | — | — |
+| `sigla_ies_rede` | `SG_ENTIDADE_ENSINO_REDE` | texto | Siglas das instituições que formam a rede do programa, separadas por ponto e vírgula quando são várias; nas linhas fora de rede repete a sigla da própria instituição. | — | — |
+| `status_juridico` | `CS_STATUS_JURIDICO` | texto | Natureza jurídica da instituição: FEDERAL, ESTADUAL, MUNICIPAL ou PARTICULAR. | — | — |
+| `dependencia_administrativa` | `DS_DEPENDENCIA_ADMINISTRATIVA` | texto | Dependência administrativa da instituição: PÚBLICA ou PRIVADA. | — | — |
+| `organizacao_academica` | `DS_ORGANIZACAO_ACADEMICA` | texto | Organização acadêmica da instituição (por exemplo, UNIVERSIDADE, FACULDADE, CENTRO UNIVERSITÁRIO); NÃO INFORMADO quando a fonte não a classifica. | — | — |
+| `nome_regiao` | `NM_REGIAO` | texto | Nome da região do país onde fica a instituição ou o programa: NORTE, NORDESTE, SUDESTE, SUL ou CENTRO-OESTE. | — | — |
+| `sigla_uf` | `SG_UF_PROGRAMA` | texto | Sigla da unidade da federação onde fica a sede do programa, com 2 letras. | — | — |
+| `nome_municipio` | `NM_MUNICIPIO_PROGRAMA_IES` | texto | Nome do município sede do programa, em maiúsculas, como a fonte publica. | — | — |
+| `nome_modalidade_programa` | `NM_MODALIDADE_PROGRAMA` | texto | Modalidade do programa: ACADÊMICO ou PROFISSIONAL. | — | — |
+| `codigo_programa` | `CD_PROGRAMA_IES` | texto | Código do programa de pós-graduação na CAPES, com 13 caracteres (os 8 primeiros são o código da instituição), como 33005010005P4. | — | — |
+| `nome_programa` | `NM_PROGRAMA_IES` | texto | Nome do programa de pós-graduação, informado pela instituição e aprovado pelo Ministério da Educação. | — | — |
+| `nome_programa_idioma` | `NM_PROGRAMA_IDIOMA` | texto | Nome do programa em outro idioma, em geral o inglês, informado pela instituição. | — | — |
+| `nome_grau_programa` | `NM_GRAU_PROGRAMA` | texto | Graus que o programa oferece, como a fonte publica (por exemplo, MESTRADO, MESTRADO/DOUTORADO, MESTRADO PROFISSIONAL). | — | — |
+| `conceito_programa` | `CD_CONCEITO_PROGRAMA` | texto | Conceito (nota) do programa na avaliação da CAPES. A fonte diz que vai de 3 a 7 para programas recomendados, mas também traz 1, 2 e A; não há definição oficial de A, e o texto é mantido como veio. | — | — |
+| `ano_inicio_programa` | `ANO_INICIO_PROGRAMA` | inteiro | Ano de início do programa, como a fonte o publicava nos arquivos de 2013 a 2016 (coluna ANO_INICIO_PROGRAMA); de 2017 em diante o mesmo dado está em `ano_inicio_programa_desde_2017`. | ano | — |
+| `ano_inicio_programa_desde_2017` | `AN_INICIO_PROGRAMA` | inteiro | Ano de início do programa, como a fonte o publica nos arquivos de 2017 em diante (coluna AN_INICIO_PROGRAMA); nos de 2013 a 2016 o dado está em `ano_inicio_programa`. | ano | — |
+| `anos_inicio_cursos` | `AN_INICIO_CURSO` | texto | Ano de início do curso do programa, como texto: um ano (1988) ou o par dos anos de início do mestrado e do doutorado separados por barra (1988/1993). Fica como texto por causa do par. | — | — |
+| `situacao_programa` | `DS_SITUACAO_PROGRAMA` | texto | Situação do programa no ano-base: EM FUNCIONAMENTO ou EM DESATIVACAO. | — | — |
+| `texto_data_situacao_programa` | `DT_SITUACAO_PROGRAMA` | texto | Data de início da situação do programa, como texto no formato da fonte, DDMMMAAAA:HH:MM:SS (por exemplo, 01NOV2011:00:00:00). Fica como texto porque o motor de conversão ainda não lê esse formato; quando ler, a coluna vira `data_situacao_programa` (date). | — | — |
+| `codigo_foto_programa_ies` | `ID_ADD_FOTO_PROGRAMA_IES` | texto | Identificador da "foto" (último envio) do programa referente à instituição; em programa em rede, a principal. | — | — |
+| `codigo_foto_programa` | `ID_ADD_FOTO_PROGRAMA` | texto | Identificador da "foto" (último envio) do programa. | — | — |
+| `clientela_quadrienal_2017` | `DS_CLIENTELA_QUADRIENAL_2017` | texto | Clientela do programa na avaliação quadrienal de 2017, como a fonte publica (por exemplo, AVALIAÇÃO, ACOMPANHAMENTO, NÃO). Só existe nos arquivos de 2013 a 2016; depois fica nulo. | — | — |
 
 ## No lake
 
 - Dataset `capes/programas`, particionado por `ano`, um Parquet por arquivo de origem.
-- Todas as colunas são texto, inclusive códigos e datas. O CSV é lido em UTF-8 e, se não for UTF-8 válido, em Windows-1252 (todos os arquivos conferidos caíram no segundo caso).
-- Os nomes das colunas são só normalizados (minúsculas, sem acento), sem sinônimos: a coluna do ano de início do programa tem um nome em cada era (`ano_inicio_programa` e `an_inicio_programa`).
-- A partição `ano` vem da coluna do ano-base (`an_base`) de cada linha; o ano do nome do arquivo só vale quando o arquivo não tem essa coluna, e então ele precisa ser único, senão o arquivo falha na conversão. Se o nome e a coluna divergem, vale a coluna e a conversão avisa. Se dois arquivos cobrem exatamente os mesmos anos, o de conteúdo idêntico é ignorado com aviso e o de conteúdo diferente gera erro; essa checagem vale dentro de uma única execução de conversão.
-- O esquema de referência (`programas.schema.json`) tem 34 colunas, gerado de uma conversão de amostras de 2013, 2021 e 2024; nesses anos todos os layouts conferidos estão representados.
+- O Parquet é tipado (veja a tabela Variáveis): `ano_base` e os dois anos de início do programa são inteiros, `em_rede` é lógico (`SIM`/`NÃO` na fonte); o resto é texto, inclusive os códigos (sem perda de zeros à esquerda), o conceito e a data da situação.
+- O CSV é lido em UTF-8 e, se não for UTF-8 válido, em Windows-1252 (todos os arquivos conferidos caíram no segundo caso).
+- Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/programas.columns.toml`), que também guarda o nome de cada coluna na fonte (`NM_MODALIDADE_PROGRAMA` vira `nome_modalidade_programa`, `SG_UF_PROGRAMA` vira `sigla_uf`, `IN_REDE` vira o lógico `em_rede`). Uma coluna nova na fonte faz a conversão do arquivo falhar, com o nome da coluna na mensagem, até o contrato declará-la.
+- A coluna do ano de início do programa tem um nome em cada era e continua com dois nomes no lake: `ano_inicio_programa` (de `ANO_INICIO_PROGRAMA`, 2013 a 2016) e `ano_inicio_programa_desde_2017` (de `AN_INICIO_PROGRAMA`). Cada uma fica nula nos anos da outra.
+- Os 51.901 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão (varredura integral, conferida em 2026-12-17).
+- A partição `ano` vem da coluna do ano-base (`ano_base`) de cada linha; o ano do nome do arquivo só vale quando o arquivo não tem essa coluna, e então ele precisa ser único, senão o arquivo falha na conversão. Se o nome e a coluna divergem, vale a coluna e a conversão avisa. Se dois arquivos cobrem exatamente os mesmos anos, o de conteúdo idêntico é ignorado com aviso e o de conteúdo diferente gera erro; essa checagem vale dentro de uma única execução de conversão.
+- O esquema de referência (`programas.schema.json`) tem 34 colunas, gerado de uma conversão de ensaio de um arquivo de cada layout (2013 e 2017).
 
 ## Cuidados de uso
 
-- **A coluna do ano de início muda de nome.** Para uma série de 2013 a 2024, use `coalesce(ano_inicio_programa, an_inicio_programa)`. Evidência: esquemas de 2013 e 2021 (2026-11-09, versão 0.3.0).
+- **A coluna do ano de início muda de nome.** Para uma série de 2013 a 2024, use `pl.coalesce("ano_inicio_programa", "ano_inicio_programa_desde_2017")` (as duas são inteiras). Evidência: esquemas de 2013 e 2021 (2026-11-09, versão 0.3.0).
 - **Um programa aparece em todos os anos em que existiu.** Para contar programas, filtre por um ano; somar linhas de vários anos conta o mesmo programa várias vezes.
-- **Programas em rede.** O programa conta sob a instituição principal; `sg_entidade_ensino_rede` lista as demais. Em 2024, 157 dos 4.635 programas são em rede (`in_rede = SIM`).
-- **Conceito.** A fonte diz que a nota varia de 3 a 7, mas a amostra de 2024 traz também `1`, `2` e `A`. Não foi achada definição oficial de `A`.
-- **Datas em texto no formato `28AUG2019:00:00:00`.** Converta com `str.strptime` usando o formato `%d%b%Y:%H:%M:%S` e meses em inglês.
-- **`cd_entidade_emec` pode vir `NI`.** Não use como número.
-- **Chave.** `cd_programa_ies` é único por ano nas amostras de 2013, 2021 e 2024 (3.568, 4.709 e 4.635 linhas, uma por código).
+- **Programas em rede.** O programa conta sob a instituição principal; `sigla_ies_rede` lista as demais (separadas por `;` quando são várias). Em 2024, 157 dos 4.635 programas são em rede (`em_rede = true`).
+- **Conceito.** `conceito_programa` é texto: a fonte diz que a nota varia de 3 a 7, mas o lake traz também `1`, `2` e `A` (995 linhas). Não foi achada definição oficial de `A`.
+- **Data em texto no formato `28AUG2019:00:00:00`.** `texto_data_situacao_programa` fica como texto. Converta com `str.strptime` usando o formato `%d%b%Y:%H:%M:%S` e meses em inglês.
+- **`anos_inicio_cursos` é texto.** Traz um ano (`1988`) ou o par dos anos de início do mestrado e do doutorado (`1988/1993`).
+- **`codigo_ies_emec` pode vir `NI`.** Não use como número.
+- **Chave.** `codigo_programa` é único por ano nas amostras de 2013, 2021 e 2024 (3.568, 4.709 e 4.635 linhas, uma por código).
 - **Retificações.** A fonte avisa que os programas podem retificar informações depois do envio, e o pacote 2017 a 2020 declara que os dados de 2017 a 2019 foram substituídos com a reabertura do calendário de envio; a versão coletada de cada ano pode mudar.
 
 ## Exemplos
@@ -136,14 +142,14 @@ import polars as pl
 
 programas = pl.scan_parquet("lake/capes/programas/ano=2024/*.parquet")
 resumo = (
-    programas.group_by("nm_regiao", "nm_modalidade_programa")
+    programas.group_by("nome_regiao", "nome_modalidade_programa")
     .agg(pl.len().alias("programas"))
-    .sort("nm_regiao", "nm_modalidade_programa")
+    .sort("nome_regiao", "nome_modalidade_programa")
     .collect()
 )
 ```
 
-Evolução do número de programas por ano, lendo cada ano separadamente (as colunas mudam entre as eras):
+Evolução do número de programas por ano, lendo cada ano separadamente (cada era tem colunas que a outra não tem):
 
 ```python
 from pathlib import Path
@@ -152,7 +158,7 @@ evolucao = pl.DataFrame(
     {
         "ano": [int(d.name[4:]) for d in sorted(Path("lake/capes/programas").glob("ano=[0-9]*"))],
         "programas": [
-            pl.scan_parquet(d / "*.parquet").select(pl.col("cd_programa_ies").n_unique()).collect().item()
+            pl.scan_parquet(d / "*.parquet").select(pl.col("codigo_programa").n_unique()).collect().item()
             for d in sorted(Path("lake/capes/programas").glob("ano=[0-9]*"))
         ],
     }
