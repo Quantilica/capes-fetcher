@@ -1,7 +1,7 @@
 {
   "fonte": "capes",
   "dataset": "teses",
-  "gerado_em": "2026-12-17T11:36:42+00:00",
+  "gerado_em": "2026-12-17T11:59:15+00:00",
   "particoes": [
     "ano"
   ],
@@ -175,27 +175,27 @@
       ]
     },
     {
-      "nome": "texto_data_hora_inicio_area_concentracao",
+      "nome": "data_hora_inicio_area_concentracao",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ]
     },
     {
-      "nome": "texto_data_hora_fim_area_concentracao",
+      "nome": "data_hora_fim_area_concentracao",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ]
     },
     {
-      "nome": "texto_data_hora_inicio_linha_pesquisa",
+      "nome": "data_hora_inicio_linha_pesquisa",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ]
     },
     {
-      "nome": "texto_data_hora_fim_linha_pesquisa",
+      "nome": "data_hora_fim_linha_pesquisa",
       "tipos": [
-        "string"
+        "timestamp[us]"
       ]
     },
     {
@@ -439,9 +439,9 @@
       ]
     },
     {
-      "nome": "texto_data_matricula",
+      "nome": "data_matricula",
       "tipos": [
-        "string"
+        "date32[day]"
       ]
     },
     {
