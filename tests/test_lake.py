@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 import zipfile
 from pathlib import Path
 
 import polars as pl
+import pyarrow.parquet as pq
 from quantilica.analytics.lake import check_dataset
 
 from capes_fetcher.lake import converter
@@ -472,11 +474,13 @@ def test_teses_layout_antigo_mantem_resumo(tmp_path: Path) -> None:
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert not res.errors, res.errors
-    df = pl.read_parquet(
-        list((tmp_path / "lake" / "capes" / "teses" / "ano=2010").glob("*.parquet"))
-    )
+    [parquet] = (tmp_path / "lake" / "capes" / "teses" / "ano=2010").glob("*.parquet")
+    df = pl.read_parquet(parquet)
     assert df["resumo"][0] == "RESUMO ANTIGO"
-    assert df["resumo_ingles"][0] is None
+    # o layout antigo não tem resumo em inglês: coluna omitida, não gravada como nula
+    assert "resumo_ingles" not in df.columns
+    faltam = json.loads(pq.read_schema(parquet).metadata[b"quantilica.missing_columns"])
+    assert "resumo_ingles" in faltam
 
 
 # Nomes de pacote do CKAN e membros de ZIP que o roteamento por trecho do nome

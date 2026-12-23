@@ -66,7 +66,7 @@ Cadastro anual dos programas de pós-graduação stricto sensu reconhecidos no p
 - Unidade de análise: um programa em um ano-base. Programas em rede aparecem uma vez, sob a instituição principal; as demais ficam em `sigla_ies_rede`.
 - Cobertura anunciada pela fonte: 2013 a 2024, em três pacotes. Número de programas, pelo metadado oficial: 3.568 em 2013, 3.765 em 2014, 3.946 em 2015, 4.186 em 2016, 4.709 em 2021, 4.594 em 2022, 4.659 em 2023 e 4.635 em 2024. Nos arquivos de 2013, 2021 e 2024 as linhas conferem com esses números (3.568, 4.709 e 4.635).
 - Cada linha é uma "foto" do programa: a fonte explica que só a última imagem homologada de cada programa vale para a avaliação e que programas podem retificar dados depois.
-- Eras: veja o cabeçalho. O arquivo de 2013 tem `clientela_quadrienal_2017` e os de 2021 e 2024 têm `nome_area_basica` (a coluna que a era não tem fica nula). Os arquivos de 2014 a 2016 têm o mesmo cabeçalho que o de 2013, e os de 2017 a 2024 o mesmo que o de 2021 (cabeçalhos conferidos na listagem do bruto).
+- Eras: veja o cabeçalho. O arquivo de 2013 tem `clientela_quadrienal_2017` e os de 2021 e 2024 têm `nome_area_basica` (a coluna que a era não tem não é gravada e fica em `quantilica.missing_columns`). Os arquivos de 2014 a 2016 têm o mesmo cabeçalho que o de 2013, e os de 2017 a 2024 o mesmo que o de 2021 (cabeçalhos conferidos na listagem do bruto).
 
 ## Variáveis
 

@@ -75,7 +75,7 @@ viraram nulo por falha de conversão (`quantilica.cast_nulls`).
 - Os layouts da fonte mudam com os anos (três em `teses`, dois em `programas`, um em
   `cursos`): cada conceito é uma só coluna, com os cabeçalhos de todos os layouts em
   `nome_na_fonte` (`Regiao` e `NM_REGIAO` dão `nome_regiao`), e a coluna que o layout de um
-  arquivo não tem fica nula naquele Parquet. Um arquivo com dois cabeçalhos do mesmo conceito
+  arquivo não tem não é gravada naquele Parquet (consta em `quantilica.missing_columns` no rodapé; leia com união por nome para vê-la nula). Um arquivo com dois cabeçalhos do mesmo conceito
   falha na conversão.
 - Uma coluna do CSV que o contrato não declara **faz a conversão do arquivo falhar**, com o
   nome da coluna na mensagem: declare-a no contrato (e suba `contract_version`) antes de

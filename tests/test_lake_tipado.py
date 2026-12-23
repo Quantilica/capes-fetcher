@@ -107,7 +107,7 @@ class Case:
     values: dict[str, str]
     schema: dict[str, str]  # coluna -> tipo Arrow, só as que o teste confere
     first_row: dict[str, object]
-    nulls: tuple[str, ...]  # colunas que a era não tem: nulas no Parquet
+    nulls: tuple[str, ...]  # colunas de outra era: não gravadas, em missing_columns
 
     def row(self, **over: str) -> str:
         data = {**self.values, **over}
@@ -300,7 +300,6 @@ CASES = (
             "data_hora_fim_area_concentracao": "timestamp[us]",
             "data_matricula": "date32[day]",
             "resumo_ingles": "string",
-            "possui_vinculo_producao": "bool",
         },
         first_row={
             "ano_base": 2013,
@@ -320,7 +319,7 @@ CASES = (
             "resumo": "NO AMBIENTE EMPRESARIAL ATUAL",
             "resumo_ingles": "IN A CURRENT BUSINESS ENVIRONMENT",
         },
-        nulls=("cpf_discente", "codigo_ies"),
+        nulls=("cpf_discente", "codigo_ies", "possui_vinculo_producao"),
     ),
     Case(
         key="teses_c",
@@ -380,6 +379,20 @@ def _footer(parquet: Path) -> dict[str, str]:
         k.decode(): v.decode()
         for k, v in (pq.read_schema(parquet).metadata or {}).items()
     }
+
+
+def _nomes_do_cabecalho(dataset_id: str, header: list[str]) -> list[str]:
+    """Colunas do contrato que o cabeçalho traz, na ordem do contrato.
+
+    As que o cabeçalho não traz (de outra era) não são gravadas: ficam só em
+    ``quantilica.missing_columns``.
+    """
+    chaves = {fold_name(h) for h in header}
+    return [
+        f.name
+        for f in contrato(dataset_id).fields
+        if any(fold_name(n) in chaves for n in f.source_names)
+    ]
 
 
 # --- contracts packaged with the fetcher -------------------------------------------
@@ -509,8 +522,14 @@ def test_dataset_is_converted_with_names_and_types_of_the_contract(
     types = {f.name: str(f.type) for f in schema}
     for name, expected in case.schema.items():
         assert types[name] == expected, name
-    # Todas as colunas do contrato, na ordem dele (a que a era não tem vem nula).
-    assert schema.names == [f.name for f in contrato(case.dataset_id).fields]
+    # Só as colunas do cabeçalho, na ordem do contrato; as outras ficam em
+    # missing_columns (analytics 0.24.0), sem coluna nula.
+    gravadas = _nomes_do_cabecalho(case.dataset_id, case.header)
+    assert schema.names == gravadas
+    faltam = json.loads(_footer(parquet).get("quantilica.missing_columns", "[]"))
+    assert sorted(faltam + gravadas) == sorted(
+        f.name for f in contrato(case.dataset_id).fields
+    )
     for f in schema:
         assert not pa.types.is_large_string(f.type), f.name
         assert not pa.types.is_null(f.type), f.name
@@ -534,7 +553,7 @@ def test_dataset_values_are_parsed(case: Case, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
-def test_columns_of_other_eras_are_null_and_listed_as_missing(
+def test_columns_of_other_eras_are_omitted_and_listed_as_missing(
     case: Case, tmp_path: Path
 ) -> None:
     _, lake = _convert(tmp_path, case)
@@ -543,7 +562,7 @@ def test_columns_of_other_eras_are_null_and_listed_as_missing(
     table = pq.read_table(parquet)
     missing = json.loads(_footer(parquet).get("quantilica.missing_columns", "[]"))
     for name in case.nulls:
-        assert table.column(name).null_count == table.num_rows, name
+        assert name not in table.column_names, name
         assert name in missing, name
 
 
@@ -582,9 +601,9 @@ def test_raw_header_with_other_case_and_accents_still_matches(
 
     assert result.errors == []
     [parquet] = _parquets(lake, case.dataset_id)
-    assert pq.read_schema(parquet).names == [
-        f.name for f in contrato(case.dataset_id).fields
-    ]
+    assert pq.read_schema(parquet).names == _nomes_do_cabecalho(
+        case.dataset_id, case.header
+    )
 
 
 @pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
@@ -773,9 +792,9 @@ def test_layouts_of_different_eras_fill_the_same_column(tmp_path: Path) -> None:
             "*.parquet"
         )
         rows[ano] = pq.read_table(parquet).to_pylist()[0]
-        assert pq.read_schema(parquet).names == [
-            f.name for f in contrato("teses").fields
-        ]
+        assert pq.read_schema(parquet).names == _nomes_do_cabecalho(
+            "teses", ["AnoBase", *antigas] if ano == "2000" else ["AN_BASE", *novas]
+        )
     for nome, (_, _, antigo, novo) in UNIFICADAS.items():
         esperado_a = int(antigo) if nome == "quantidade_paginas" else antigo
         esperado_b = int(novo) if nome == "quantidade_paginas" else novo
