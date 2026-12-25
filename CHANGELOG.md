@@ -11,6 +11,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - Bolsistas da UAB, contratos e licitações da CAPES passam a baixar, em todas as eras que o portal publica (tier `r1`). São três grupos novos, um por dataset: `bolsistas-uab` (4 pacotes, tema `indicadores-de-bolsas-auxilios-e-projetos-da-ded-capes`, 2013 a 2025), `contratos` (4 pacotes, tema `contratos-realizados-pela-capes`, 2013 a 2025) e `licitacoes` (1 pacote, tema `licitacoes-da-capes`, 2023 a 2025). Os pacotes saem dos grupos `fomento` e `gestao`, que seguem só com os pacotes listados; os apelidos `bolsas-e-fomento` e `institucional` passam a incluir os três. A coleta **descobre as eras pelo tema** (uma consulta `package_search` no grupo CKAN do tema), em vez de uma lista fixa de pacotes: uma era nova que a CAPES publicar entra na coleta sem mudar o código, e o `discover` continua avisando que o catálogo estático ficou para trás. Tema sem nenhum pacote é erro (nunca coleta vazia); pacote do catálogo que saiu do tema é só aviso. No bruto, cada arquivo é `<dataset>/<dataset>_<AAAA>@<AAAAMMDD>.csv`, em que `AAAA` é o primeiro ano do recurso.
 - O CSV do ano-base 2025 do pacote `2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab` (arquivo `br-capes-bolsas-proeb-2025-2026-10-01.csv`) traz bolsistas do ProEB (mestrados profissionais em rede), não da UAB; fica fora da coleta de `bolsistas-uab`, com aviso. Quando a CAPES publicar o arquivo certo, ele entra sozinho.
+- Conversão para o lake de três datasets novos, cada um com contrato de colunas tipado (`src/capes_fetcher/contratos/<dataset>.columns.toml`), página e esquema de referência em `docs/datasets/`:
+  - `bolsistas-uab` (20 colunas no contrato, 19 no Parquet; 12 arquivos de 2013 a 2024, 2.188.637 linhas): quatro layouts da fonte; o CPF tem três cabeçalhos (`CPF_BOLSISTA`, `NR_CPF_BOLSISTA`, `NR_DOCUMENTO_BOLSISTA`) e dá uma coluna só; o mês vem com e sem zero à esquerda; programa, nível, UF e vinculação só existem de 2024. A partição `ano` vem do ano de referência de cada linha. Dado pessoal: nome e CPF mascarado pela fonte, espelhados.
+  - `contratos` (9 colunas; 5 edições, 2010 a 2025, 558 linhas): o valor tem quatro formas na fonte e vira `decimal(18,2)`; as datas de vigência ficam como texto (D/M/AAAA e M/D/AAAA misturados), e `tipo_contrato` muda de sentido entre as edições. A partição vem do ano de registro do contrato. Dado pessoal: nome e CNPJ da contratada (empresário individual).
+  - `licitacoes` (9 colunas; 2 edições, 169 linhas): a data de publicação fica como texto (`publicacao_texto`) e o ano dela define a partição; o `-` vira nulo no identificador do PNCP e no sistema de origem. Sem dado pessoal.
+- A coluna do ano que define a partição `ano` passa a ser declarada por dataset (`COLUNA_ANO` em `capes_fetcher.lake`), e o alias do descritor `_dataset.json` deriva do id trocando hífen por sublinhado (`bolsistas_uab`).
+- Em `bolsistas-uab` as colunas de ano e mês de referência chamam-se `ano` e `mes`, os nomes do glossário do lake; `ano` é a própria partição e o Parquet não a repete (o valor está no caminho `ano=AAAA`).
+
+### Corrigido
+
+- A fixture de teses de `tests/test_lake.py` trazia nomes comuns e um número com dígitos verificadores de CPF válidos; passa a usar `PESSOA FICTICIA N` e `00000000000`.
 
 ### Alterado
 
