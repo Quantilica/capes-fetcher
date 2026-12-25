@@ -600,3 +600,42 @@ def test_alias_de_bolsas_inclui_o_proeb() -> None:
     from capes_fetcher.catalog import expand_group
 
     assert "bolsistas-proeb" in expand_group("bolsas-e-fomento")
+
+
+def test_proeb_reaproveita_o_pacote_que_a_busca_do_tema_ja_trouxe(
+    ckan: FakeCkan,
+) -> None:
+    """Listados na mesma rodada, o ProEB não pede o pacote hospedeiro de novo."""
+    list_datasets("bolsistas-uab")
+    [entry] = list_datasets("bolsistas-proeb")
+    assert entry["id"] == "bolsistas-proeb_2025"
+    assert [r.url.path.rsplit("/", 1)[-1] for r in ckan.requests] == ["package_search"]
+
+
+def test_proeb_sozinho_pede_o_pacote_hospedeiro(ckan: FakeCkan) -> None:
+    """Sem a busca do tema na rodada, um ``package_show`` basta."""
+    list_datasets("bolsistas-proeb")
+    assert [r.url.path.rsplit("/", 1)[-1] for r in ckan.requests] == ["package_show"]
+
+
+def test_recursos_de_mesmo_nome_cada_dataset_recebe_o_seu(ckan: FakeCkan) -> None:
+    """O arquivo do ProEB e o da UAB 2025 com o mesmo ``name``: nenhum se perde."""
+    pacote = next(p for p in ckan.temas[TEMA_UAB] if p["name"] == PACOTE_PROEB)
+    nome = "BR-CAPES-BOLSISTAS-2025-2026-10-01"
+    pacote["resources"] += [
+        _resource(
+            "CSV", nome, "br-capes-bolsistas-uab-2025-2026-10-01.csv", "2026-11-01"
+        ),
+        _resource(
+            "CSV", nome, "br-capes-bolsas-proeb-2025-2026-10-01.csv", "2026-11-12"
+        ),
+    ]
+    pacote["resources"] = [
+        r
+        for r in pacote["resources"]
+        if r["name"] == nome or "2025-2026" not in r["url"]
+    ]
+    uab = {e["url"].rsplit("/", 1)[-1] for e in list_datasets("bolsistas-uab")}
+    proeb = {e["url"].rsplit("/", 1)[-1] for e in list_datasets("bolsistas-proeb")}
+    assert "br-capes-bolsistas-uab-2025-2026-10-01.csv" in uab
+    assert proeb == {"br-capes-bolsas-proeb-2025-2026-10-01.csv"}

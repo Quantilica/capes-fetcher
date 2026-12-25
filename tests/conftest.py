@@ -11,3 +11,4 @@ from capes_fetcher import catalog
 def _catalogo_sem_memoria(monkeypatch: pytest.MonkeyPatch) -> None:
     """Cada teste começa sem o cache de listagem nem os pacotes do processo anterior."""
     monkeypatch.setattr(catalog, "_CACHE", {})
+    monkeypatch.setattr(catalog, "_PACOTES", {})

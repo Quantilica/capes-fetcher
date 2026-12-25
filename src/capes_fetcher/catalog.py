@@ -131,6 +131,9 @@ FORA_DO_CONJUNTO: dict[str, tuple[tuple[str, str], ...]] = {
 }
 
 _CACHE: dict[str, list[dict[str, Any]]] = {}
+# Pacotes que o ``package_search`` de um tema já trouxe, por nome: a coleta apontada
+# para um recurso (``ORIGENS``) reaproveita o pacote hospedeiro, sem pedi-lo de novo.
+_PACOTES: dict[str, dict[str, Any]] = {}
 
 _YEAR_RE = re.compile(r"(19|20)\d{2}")
 # Pacotes multianuais (ex.: "...-2013A2016-2020-06-12_2014") trazem o ano do
@@ -192,6 +195,42 @@ def _coletado_em(package_slug: str, url: str) -> str | None:
     return None
 
 
+def _recursos_do_grupo(
+    group: str,
+    package_slug: str,
+    package: dict[str, Any],
+    *,
+    so_arquivos_com: str | None,
+) -> dict[str, Any]:
+    """O pacote só com os recursos que pertencem ao conjunto do grupo.
+
+    Tira os recursos de outro conjunto (``FORA_DO_CONJUNTO``, com aviso) e, na coleta
+    apontada para um recurso, os que não têm ``so_arquivos_com`` no nome do arquivo.
+    """
+    mantidos: list[dict[str, Any]] = []
+    for resource in package.get("resources") or []:
+        url = str(resource.get("url") or "")
+        if so_arquivos_com and so_arquivos_com not in _nome_do_arquivo(url):
+            continue
+        motivo = _fora_do_conjunto(group, url) if url else None
+        if motivo:
+            fmt = str(resource.get("format") or "").strip().upper()
+            if fmt in _FORMATOS:
+                destino = _coletado_em(package_slug, url)
+                logger.log(
+                    logging.INFO if destino else logging.WARNING,
+                    "pacote %s: recurso %s fora da coleta de %s: %s%s",
+                    package_slug,
+                    url.rsplit("/", 1)[-1],
+                    group,
+                    motivo,
+                    f" (coletado em {destino})" if destino else "",
+                )
+            continue
+        mantidos.append(resource)
+    return {**package, "resources": mantidos}
+
+
 def _entries_from_packages(
     client: CapesClient,
     group: str,
@@ -208,27 +247,18 @@ def _entries_from_packages(
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     for package_slug, package in packages:
-        for resource in client.pick_package_resources(package):
+        # O filtro por arquivo vem ANTES de o core agrupar os recursos pelo ``name``: se
+        # a fonte publicar dois arquivos de conjuntos diferentes com o mesmo nome, o
+        # agrupamento descartaria um deles.
+        do_grupo = _recursos_do_grupo(
+            group, package_slug, package, so_arquivos_com=so_arquivos_com
+        )
+        for resource in client.pick_package_resources(do_grupo):
             fmt = str(resource.get("format") or "").strip().upper()
             if fmt not in _FORMATOS:
                 continue
             url = str(resource.get("url") or "")
             if not url:
-                continue
-            if so_arquivos_com and so_arquivos_com not in _nome_do_arquivo(url):
-                continue
-            motivo = _fora_do_conjunto(group, url)
-            if motivo:
-                destino = _coletado_em(package_slug, url)
-                logger.log(
-                    logging.INFO if destino else logging.WARNING,
-                    "pacote %s: recurso %s fora da coleta de %s: %s%s",
-                    package_slug,
-                    url.rsplit("/", 1)[-1],
-                    group,
-                    motivo,
-                    f" (coletado em {destino})" if destino else "",
-                )
                 continue
             name = str(resource.get("name") or resource.get("id") or package_slug)
             year = _resource_year(name, url)
@@ -295,6 +325,7 @@ def _entries_for_tema(group: str, tema: str) -> list[dict[str, Any]]:
     if not found:
         raise CkanError(f"o tema {tema!r} não devolveu nenhum pacote no CKAN da CAPES")
     names = {str(p.get("name")) for p in found}
+    _PACOTES.update({str(p.get("name")): p for p in found})
     for slug in sorted(pkg for pkg in CATALOG if CATALOG[pkg].group == group):
         if slug not in names:
             logger.warning(
@@ -317,12 +348,13 @@ def _entries_for_origem(group: str, pacote: str, trecho: str) -> list[dict[str, 
             nunca uma coleta vazia.
     """
     client = CapesClient()
+    # O pacote hospedeiro já vem no ``package_search`` do tema dele, quando esse tema
+    # foi listado nesta execução: uma consulta a menos numa fonte lenta.
+    hospedeiro = _PACOTES.get(pacote)
+    if hospedeiro is None:
+        hospedeiro = client.package_show(pacote)
     entries = _entries_from_packages(
-        client,
-        group,
-        group,
-        [(pacote, client.package_show(pacote))],
-        so_arquivos_com=trecho,
+        client, group, group, [(pacote, hospedeiro)], so_arquivos_com=trecho
     )
     if not entries:
         raise CkanError(
