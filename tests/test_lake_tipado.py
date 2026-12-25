@@ -118,6 +118,12 @@ BOLSISTAS_2024 = (
     "ME_INICIO_BOLSA;AN_FIM_BOLSA;ME_FIM_BOLSA;NR_DOCUMENTO_BOLSISTA;SG_SISTEMA_ORIGEM;"
     "CD_MODALIDADE_SGB;DS_MODALIDADE_PAGAMENTO;CD_MOEDA;VL_BOLSISTA_PAGAMENTO"
 ).split(";")
+# ProEB: um só layout, de 13 colunas (sem UF, diretoria, sistema, modalidade e moeda).
+BOLSISTAS_PROEB = (
+    "SG_PROGRAMA;NM_ENTIDADE_ENSINO;SG_ENTIDADE_ENSINO;NM_BOLSISTA;"
+    "NR_DOCUMENTO_BOLSISTA;NM_NIVEL;AN_REFERENCIA;ME_REFERENCIA;AN_INICIO_BOLSA;"
+    "ME_INICIO_BOLSA;AN_FIM_BOLSA;ME_FIM_BOLSA;VL_BOLSISTA_PAGAMENTO"
+).split(";")
 _BOLSISTA = {
     "NM_BOLSISTA": "PESSOA FICTICIA 1",
     "NM_ENTIDADE_ENSINO": "UNIVERSIDADE FICTICIA DO EXEMPLO",
@@ -529,6 +535,43 @@ CASES = (
         nulls=(),
     ),
     Case(
+        key="bolsistas-proeb_2025",
+        dataset_id="bolsistas-proeb",
+        file_name="bolsistas-proeb_2025@20261012.csv",
+        header=BOLSISTAS_PROEB,
+        values={
+            "SG_PROGRAMA": "PROFEXEMPLO",
+            "NM_ENTIDADE_ENSINO": "UNIVERSIDADE FICTICIA DO EXEMPLO",
+            "SG_ENTIDADE_ENSINO": "UFIC",
+            "NM_BOLSISTA": "PESSOA FICTICIA 1",
+            "NR_DOCUMENTO_BOLSISTA": "***.000.000-**",
+            "NM_NIVEL": "MESTRADO PROFISSIONAL",
+            "AN_REFERENCIA": "2025",
+            "ME_REFERENCIA": "01",
+            "AN_INICIO_BOLSA": "2024",
+            "ME_INICIO_BOLSA": "03",
+            "AN_FIM_BOLSA": "2026",
+            "ME_FIM_BOLSA": "02",
+            "VL_BOLSISTA_PAGAMENTO": "2100.0000",
+        },
+        schema={
+            "mes": "int32",
+            "ano_inicio_bolsa": "int32",
+            "sigla_programa": "string",
+            "valor_pagamento": "decimal128(18, 2)",
+        },
+        first_row={
+            "mes": 1,  # "01" vira inteiro
+            "sigla_programa": "PROFEXEMPLO",
+            "nome_bolsista": "PESSOA FICTICIA 1",
+            "cpf_bolsista": "***.000.000-**",
+            "ano_inicio_bolsa": 2024,
+            "mes_fim_bolsa": 2,
+            "valor_pagamento": Decimal("2100.00"),  # quatro casas na fonte
+        },
+        nulls=(),
+    ),
+    Case(
         key="contratos_2013",
         dataset_id="contratos",
         file_name="contratos_2013@20180329.csv",
@@ -754,7 +797,7 @@ def _nomes_do_cabecalho(dataset_id: str, header: list[str]) -> list[str]:
 
 def test_cases_cover_every_dataset_and_era() -> None:
     assert {c.dataset_id for c in CASES} == set(DATASETS)
-    assert len(CASES) == 6 + 4 + 5 + 2
+    assert len(CASES) == 6 + 4 + 1 + 5 + 2
 
 
 @pytest.mark.parametrize("dataset_id", DATASETS)

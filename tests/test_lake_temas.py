@@ -21,6 +21,7 @@ from test_lake_tipado import (  # noqa: E402
     BOLSISTAS_2017,
     BOLSISTAS_2021,
     BOLSISTAS_2024,
+    BOLSISTAS_PROEB,
     _parquets,
 )
 
@@ -227,6 +228,170 @@ def test_inventario_declara_o_dataset_da_pasta(tmp_path: Path) -> None:
     assert plano.path == caminho
     assert (plano.dataset, plano.skip_reason) == ("bolsistas-uab", None)
     assert "bolsistas-uab" in converter.datasets()
+
+
+# --- bolsistas do ProEB ---------------------------------------------------------------
+
+
+def _proeb(n: int, **over: str) -> str:
+    base = {
+        "SG_PROGRAMA": "PROFEXEMPLO",
+        "NM_ENTIDADE_ENSINO": "UNIVERSIDADE FICTICIA DO EXEMPLO",
+        "SG_ENTIDADE_ENSINO": "UFIC",
+        "NM_BOLSISTA": f"PESSOA FICTICIA {n}",
+        "NR_DOCUMENTO_BOLSISTA": "***.000.000-**",
+        "NM_NIVEL": "MESTRADO PROFISSIONAL",
+        "AN_REFERENCIA": "2025",
+        "ME_REFERENCIA": "01",
+        "AN_INICIO_BOLSA": "2024",
+        "ME_INICIO_BOLSA": "03",
+        "AN_FIM_BOLSA": "2026",
+        "ME_FIM_BOLSA": "02",
+        "VL_BOLSISTA_PAGAMENTO": "2100.0000",
+        **over,
+    }
+    return _linha(BOLSISTAS_PROEB, **base)
+
+
+def test_proeb_um_ano_doze_meses_uma_particao(tmp_path: Path) -> None:
+    linhas = [";".join(BOLSISTAS_PROEB)] + [
+        _proeb(n, ME_REFERENCIA=f"{n:02d}") for n in range(1, 13)
+    ]
+    _gravar(
+        tmp_path / "raw", "bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert (res.converted, res.skipped, res.errors) == (1, 0, [])
+    base = tmp_path / "lake" / SOURCE_ID / "bolsistas-proeb"
+    assert [p.name for p in base.glob("ano=*")] == ["ano=2025"]
+    dados = _ler(tmp_path / "lake", "bolsistas-proeb")
+    assert dados["mes"].to_list() == list(range(1, 13))
+    assert dados["valor_pagamento"].dtype == pl.Decimal(18, 2)
+    assert dados["valor_pagamento"].to_list() == [Decimal("2100.00")] * 12
+    assert dados["cpf_bolsista"].to_list() == ["***.000.000-**"] * 12
+    assert check_dataset(base) == []
+
+
+def test_proeb_virada_de_ano_uma_particao_por_ano_de_referencia(
+    tmp_path: Path,
+) -> None:
+    """Uma edição que traga dezembro e janeiro grava um Parquet em cada ``ano=``."""
+    linhas = [
+        ";".join(BOLSISTAS_PROEB),
+        _proeb(1, AN_REFERENCIA="2025", ME_REFERENCIA="12"),
+        _proeb(2, AN_REFERENCIA="2026", ME_REFERENCIA="01"),
+    ]
+    _gravar(
+        tmp_path / "raw", "bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    base = tmp_path / "lake" / SOURCE_ID / "bolsistas-proeb"
+    assert sorted(p.name for p in base.glob("ano=*")) == ["ano=2025", "ano=2026"]
+
+
+def test_proeb_arquivo_em_windows_1252(tmp_path: Path) -> None:
+    linhas = [
+        ";".join(BOLSISTAS_PROEB),
+        _proeb(1, NM_ENTIDADE_ENSINO="UNIVERSIDADE FICTICIA DA PARAÍBA"),
+    ]
+    _gravar(
+        tmp_path / "raw",
+        "bolsistas-proeb",
+        "bolsistas-proeb_2025@20261012.csv",
+        linhas,
+        "cp1252",
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    dados = _ler(tmp_path / "lake", "bolsistas-proeb")
+    assert dados["nome_ies"].to_list() == ["UNIVERSIDADE FICTICIA DA PARAÍBA"]
+
+
+def test_proeb_valor_que_nao_e_numero_derruba_o_arquivo(tmp_path: Path) -> None:
+    linhas = [";".join(BOLSISTAS_PROEB), _proeb(1, VL_BOLSISTA_PAGAMENTO="dois mil")]
+    _gravar(
+        tmp_path / "raw", "bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "valor_pagamento" in res.errors[0]
+
+
+def test_proeb_coluna_nova_da_fonte_derruba_o_arquivo_com_o_nome(
+    tmp_path: Path,
+) -> None:
+    """Uma coluna que o contrato não declara não é gravada em silêncio."""
+    cabecalho = [*BOLSISTAS_PROEB, "SG_UF"]
+    linhas = [";".join(cabecalho), _proeb(1) + ";ZZ"]
+    _gravar(
+        tmp_path / "raw", "bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "SG_UF" in res.errors[0]
+
+
+def test_proeb_e_uab_nao_se_misturam_no_lake(tmp_path: Path) -> None:
+    """Cada pasta do bruto é um dataset: o ProEB não entra em ``bolsistas-uab``."""
+    raw = tmp_path / "raw"
+    _gravar(
+        raw,
+        "bolsistas-proeb",
+        "bolsistas-proeb_2025@20261012.csv",
+        [";".join(BOLSISTAS_PROEB), _proeb(1)],
+    )
+    _gravar(
+        raw,
+        "bolsistas-uab",
+        "bolsistas-uab_2024@20251001.csv",
+        [";".join(BOLSISTAS_2024), _bolsista(BOLSISTAS_2024, 2, AN_REFERENCIA="2024")],
+    )
+
+    res = converter.convert(raw, tmp_path / "lake")
+
+    assert (res.converted, res.errors) == (2, [])
+    proeb = _ler(tmp_path / "lake", "bolsistas-proeb")
+    uab = _ler(tmp_path / "lake", "bolsistas-uab")
+    assert proeb["nome_bolsista"].to_list() == ["PESSOA FICTICIA 1"]
+    assert uab["nome_bolsista"].to_list() == ["PESSOA FICTICIA 2"]
+
+
+def test_proeb_segunda_rodada_pula_o_que_esta_em_dia(tmp_path: Path) -> None:
+    linhas = [";".join(BOLSISTAS_PROEB), _proeb(1)]
+    _gravar(
+        tmp_path / "raw", "bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv", linhas
+    )
+
+    primeira = converter.convert(tmp_path / "raw", tmp_path / "lake")
+    segunda = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert (primeira.converted, segunda.converted, segunda.skipped) == (1, 0, 1)
+
+
+def test_proeb_inventario_declara_o_dataset_da_pasta(tmp_path: Path) -> None:
+    caminho = _gravar(
+        tmp_path / "raw",
+        "bolsistas-proeb",
+        "bolsistas-proeb_2025@20261012.csv",
+        [";".join(BOLSISTAS_PROEB), _proeb(1)],
+    )
+
+    [plano] = converter.inventory(tmp_path / "raw")
+
+    assert plano.path == caminho
+    assert (plano.dataset, plano.skip_reason) == ("bolsistas-proeb", None)
+    assert "bolsistas-proeb" in converter.datasets()
 
 
 # --- contratos ------------------------------------------------------------------------
