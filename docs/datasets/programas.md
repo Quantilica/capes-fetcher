@@ -155,9 +155,15 @@ from pathlib import Path
 
 evolucao = pl.DataFrame(
     {
-        "ano": [int(d.name[4:]) for d in sorted(Path("lake/capes/programas").glob("ano=[0-9]*"))],
+        "ano": [
+            int(d.name[4:])
+            for d in sorted(Path("lake/capes/programas").glob("ano=[0-9]*"))
+        ],
         "programas": [
-            pl.scan_parquet(d / "*.parquet").select(pl.col("codigo_programa").n_unique()).collect().item()
+            pl.scan_parquet(d / "*.parquet")
+            .select(pl.col("codigo_programa").n_unique())
+            .collect()
+            .item()
             for d in sorted(Path("lake/capes/programas").glob("ano=[0-9]*"))
         ],
     }
