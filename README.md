@@ -145,10 +145,12 @@ de `bolsistas-proeb` não lista nada; veja
 (portal em 503, tema sem pacotes, arquivo do ProEB renomeado), os demais grupos, em especial
 teses, programas e cursos, seguem listados e baixados. O grupo que falhou fica visível: o erro
 com a causa vai ao log e à saída, o resumo (`--summary-json`) traz um erro
-`descoberta:<grupo>` e o `sync` sai com o código 3 de coleta parcial (1, se nada foi coletado,
-inclusive quando o grupo pedido sozinho falha). O `check` grava no plano um item
-`skip-unavailable` com motivo `listing-error`, que o `sync --from-plan` conta como erro. O
-`sync --dry-run` também sai 3. Os grupos de lista fixa (teses, programas e cursos) seguem
+`descoberta:<grupo>` e o `sync` sai com o código 3 de coleta parcial, também na noite sem
+arquivo novo (os outros grupos foram verificados e estão em dia). Sai 1 só quando nenhum
+grupo foi verificado: o grupo pedido sozinho falhou, ou todos falharam. O `check` grava no
+plano um item `skip-unavailable` com motivo `listing-error`, que o `sync --from-plan` conta
+como erro, com a mesma regra de saída (com e sem `--force`, com e sem `--dry-run`); o resumo
+JSON diz `partial`, não `failed`. Os grupos de lista fixa (teses, programas e cursos) seguem
 falhando alto.
 
 **Custo de uma rodada.** Listar o que baixar de todos os grupos que baixam (`sync` ou `check` sem grupo) faz 14 chamadas ao CKAN: um `package_search` por tema descoberto (4: bolsistas da UAB, ofertas da UAB, contratos e licitações) e um `package_show` por pacote de lista fixa (10: 4 de teses, 3 de programas e 3 de cursos). O ProEB reaproveita o pacote que a busca de bolsistas da UAB já trouxe; pedido sozinho, ele faz um `package_show`. Cada arquivo ainda leva um `HEAD` de frescor. Na primeira rodada os cinco datasets novos baixam cerca de 288 MB (os 33 arquivos, dos quais 277 MB são os 12 de bolsistas da UAB); as seguintes só baixam o que mudou na fonte.

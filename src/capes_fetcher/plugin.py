@@ -13,7 +13,6 @@ from typing import Any
 
 import typer
 from quantilica.cli.sdk import (
-    LISTING_ERROR_REASON,
     CheckPlan,
     CheckPlanItem,
     FetcherApp,
@@ -31,6 +30,12 @@ from .catalog import list_datasets as _list_datasets
 from .constants import CAPES_CKAN_URL
 from .network import apply_address_family
 from .storage import DataRepository
+
+try:
+    from quantilica.cli.sdk import EXIT_SYNC_PARTIAL, LISTING_ERROR_REASON
+except ImportError:  # quantilica-cli anterior à 0.30.1: o plugin ainda carrega
+    EXIT_SYNC_PARTIAL = 3
+    LISTING_ERROR_REASON = "listing-error"
 
 console = get_console()
 logger = logging.getLogger(__name__)
@@ -147,6 +152,30 @@ def _build_client() -> HttpClient:
     return apply_address_family(client)
 
 
+def _so_descoberta_com_outros_verificados(
+    recorder: Any, from_plan: Path | None
+) -> bool:
+    """Os erros do ``sync --from-plan`` são só de descoberta e o plano tem outro grupo?
+
+    Outro grupo verificado é um item do plano com ação ``download`` ou
+    ``skip-up-to-date``; o item de ``listing-error`` não conta.
+    """
+    if from_plan is None:
+        return False
+    erros = list(recorder.errors or [])
+    if not erros or not all(str(e[0]).startswith("descoberta:") for e in erros):
+        return False
+    try:
+        plano = CheckPlan.from_json(Path(from_plan).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return any(
+        item.action in ("download", "skip-up-to-date")
+        and item.reason != LISTING_ERROR_REASON
+        for item in plano.items
+    )
+
+
 class CapesApp(FetcherApp):
     """``FetcherApp`` da CAPES, com a falha de um grupo descoberto isolada.
 
@@ -157,9 +186,9 @@ class CapesApp(FetcherApp):
 
     - erro no log, com a causa, na hora da listagem;
     - ``sync``: um erro ``descoberta:<grupo>`` com a causa soma-se aos do
-      ``download_datasets``, e o comando sai 3 (algo foi coletado) ou 1 (nada foi),
-      como em qualquer coleta parcial; um grupo pedido sozinho que falha sai 1 com a
-      causa;
+      ``download_datasets``, e o comando sai 3 (coleta parcial: algum outro grupo foi
+      baixado ou verificado em dia) ou 1 (nenhum grupo foi verificado: o grupo pedido
+      sozinho falhou, ou todos falharam), com a causa;
     - ``check``: um item ``skip-unavailable`` com motivo ``listing-error`` no plano,
       que o ``sync --from-plan`` conta como erro.
     """
@@ -201,13 +230,27 @@ class CapesApp(FetcherApp):
         return downloaded, total + len(erros), [*errors, *erros]
 
     def _run_sync(self, recorder: Any, **kwargs: Any) -> None:
-        """Corpo do ``sync``; o ``--dry-run`` também sai 3 com um grupo que falhou.
+        """Corpo do ``sync``, com a falha de descoberta sempre como coleta parcial.
 
-        Sem download não há ``download_datasets`` para somar o erro: o ``--dry-run``
-        lista o que os outros grupos baixariam e sai com o código de coleta parcial
-        (3), para que um agendador veja a falha de descoberta do mesmo jeito.
+        - Sem download não há ``download_datasets`` para somar o erro: o ``--dry-run``
+          direto lista o que os outros grupos baixariam e sai 3.
+        - O ``sync --from-plan`` de uma noite sem arquivo novo só tem itens em dia e o
+          ``listing-error``: o SDK conta ``downloaded == 0`` e sai 1 (falha). Se os
+          únicos erros são ``descoberta:*`` e o plano verificou algum outro grupo
+          (baixado ou em dia), a saída é 3, como no ``sync`` direto; se nenhum grupo
+          foi verificado, segue 1. O resumo JSON acompanha: ``partial``, não ``failed``.
+
+        Depende de ``FetcherApp._run_sync(recorder, *, dry_run, from_plan, ...)``,
+        coberto por um teste de assinatura.
         """
-        super()._run_sync(recorder, **kwargs)
+        try:
+            super()._run_sync(recorder, **kwargs)
+        except typer.Exit as exc:
+            if exc.exit_code == 1 and _so_descoberta_com_outros_verificados(
+                recorder, kwargs.get("from_plan")
+            ):
+                raise typer.Exit(EXIT_SYNC_PARTIAL) from None
+            raise
         if not kwargs.get("dry_run"):
             return
         falhas = self._falhas_pendentes()
@@ -220,7 +263,7 @@ class CapesApp(FetcherApp):
         _out(f"{len(erros)} falha(s) de descoberta:")
         for ident, causa in erros:
             _out(f"  {ident}: {causa}")
-        raise typer.Exit(3)
+        raise typer.Exit(EXIT_SYNC_PARTIAL)
 
     def check_datasets(
         self,

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx2
@@ -90,6 +91,7 @@ class CkanInstavel(FakeCkan):
         )
         self.busca_com_status: dict[str, int] = {}
         self.show_com_status: set[str] = set()
+        self.busca_com_excecao: dict[str, Exception] = {}
 
     def chamadas(self, acao: str) -> list[httpx2.Request]:
         return [r for r in self.requests if r.url.path.endswith(f"/{acao}")]
@@ -97,6 +99,9 @@ class CkanInstavel(FakeCkan):
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         if request.url.path.endswith("/package_search"):
             tema = request.url.params.get("fq", "").removeprefix("groups:")
+            if tema in self.busca_com_excecao:
+                self.requests.append(request)
+                raise self.busca_com_excecao[tema]
             if tema in self.busca_com_status:
                 self.requests.append(request)
                 return httpx2.Response(
@@ -318,6 +323,188 @@ def test_sync_from_plan_conta_o_grupo_que_falhou_e_baixa_os_outros(
         "descoberta:licitacoes"
     ]
     assert "package_search" in ANSI.sub("", resultado.output)
+
+
+# --- a noite sem arquivo novo: o código de saída é o de coleta parcial ------------
+
+CAUSAS = ["503", "tempo-esgotado", "tema-vazio"]
+TEMAS_NOVOS = [TEMA_UAB, TEMA_OFERTAS, TEMA_CONTRATOS, TEMA_LICITACOES]
+
+
+def provocar(ckan: CkanInstavel, causa: str, temas: list[str] | None = None) -> None:
+    """A consulta de cada tema de ``temas`` (padrão: licitações) falha por ``causa``."""
+    for tema in temas or [TEMA_LICITACOES]:
+        if causa == "503":
+            ckan.busca_com_status[tema] = 503
+        elif causa == "tempo-esgotado":
+            ckan.busca_com_excecao[tema] = httpx2.ReadTimeout("servidor lento")
+        else:
+            ckan.temas[tema] = []
+
+
+def consertar(ckan: CkanInstavel) -> None:
+    ckan.busca_com_status.clear()
+    ckan.busca_com_excecao.clear()
+    ckan.show_com_status.clear()
+    ckan.temas.update(
+        {
+            TEMA_UAB: uab_packages(),
+            TEMA_OFERTAS: ofertas_packages(),
+            TEMA_CONTRATOS: contratos_packages(),
+            TEMA_LICITACOES: licitacoes_packages(),
+        }
+    )
+    catalog._CACHE.clear()
+    catalog._PACOTES.clear()
+
+
+@pytest.fixture
+def head_em_dia(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O HEAD de frescor devolve a mesma data do download simulado: arquivo em dia."""
+
+    def head(url: str) -> Any:
+        cabecalhos = {"Last-Modified": "Wed, 01 Jan 2025 00:00:00 GMT"}
+        return SimpleNamespace(headers=cabecalhos)
+
+    monkeypatch.setattr(plugin, "_probe_head", head)
+
+
+def verificar(tmp_path: Path, *grupos: str) -> Path:
+    """O ``check`` da noite; devolve o plano gravado."""
+    plano = tmp_path / "plano.json"
+    resultado = rodar(
+        "check", "--out", str(plano), "-o", str(tmp_path / "bruto"), *grupos
+    )
+    assert resultado.exit_code == 0, resultado.output
+    return plano
+
+
+def sincronizar(tmp_path: Path, plano: Path, *extra: str) -> tuple[Any, dict[str, Any]]:
+    """O ``sync --from-plan`` da noite; devolve o resultado e o resumo JSON."""
+    resumo = tmp_path / "resumo.json"
+    resultado = rodar(
+        "sync",
+        "--from-plan",
+        str(plano),
+        "-o",
+        str(tmp_path / "bruto"),
+        "--summary-json",
+        str(resumo),
+        *extra,
+    )
+    return resultado, json.loads(resumo.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("causa", CAUSAS)
+@pytest.mark.parametrize("force", [True, False])
+def test_noite_1_com_download_e_noite_2_em_dia_saem_3(
+    rede_simulada: CkanInstavel,
+    head_em_dia: None,
+    tmp_path: Path,
+    causa: str,
+    force: bool,
+) -> None:
+    """Check e ``sync --from-plan`` (com e sem ``--force``) duas noites seguidas."""
+    extra = ["--force"] if force else []
+    provocar(rede_simulada, causa)
+
+    # noite 1: os outros grupos baixam; licitações falhou na listagem
+    plano = verificar(tmp_path, *GRUPOS_QUE_BAIXAM)
+    resultado, resumo = sincronizar(tmp_path, plano, *extra)
+    assert resultado.exit_code == 3, resultado.output
+    assert resumo["status"] == "partial" and resumo["exit_code"] == 3
+    baixados = {p.parent.name for p in (tmp_path / "bruto").rglob("*.csv")}
+    assert {"teses", "bolsistas-uab", "bolsistas-proeb"} <= baixados
+
+    # noite 2: nada novo (tudo em dia), o grupo ainda falha: parcial, não falha
+    plano = verificar(tmp_path, *GRUPOS_QUE_BAIXAM)
+    itens = json.loads(plano.read_text(encoding="utf-8"))["items"]
+    assert {i["action"] for i in itens} == {"skip-up-to-date", "skip-unavailable"}
+    resultado, resumo = sincronizar(tmp_path, plano, *extra)
+    assert resultado.exit_code == 3, resultado.output
+    assert resumo["status"] == "partial" and resumo["exit_code"] == 3
+    assert [e["id"] for e in resumo["errors"]] == ["descoberta:licitacoes"]
+    assert resumo["succeeded"] == 0
+
+    # a mesma noite com --dry-run sai igual
+    dry, _ = sincronizar(tmp_path, plano, "--dry-run", *extra)
+    assert dry.exit_code == 3, dry.output
+
+
+def test_noite_2_com_todos_os_grupos_novos_falhando_e_os_antigos_em_dia_sai_3(
+    rede_simulada: CkanInstavel, head_em_dia: None, tmp_path: Path
+) -> None:
+    plano = verificar(tmp_path, *GRUPOS_QUE_BAIXAM)
+    assert sincronizar(tmp_path, plano, "--force")[0].exit_code == 0
+
+    provocar(rede_simulada, "503", TEMAS_NOVOS)
+    rede_simulada.show_com_status.add(PACOTE_PROEB)
+    catalog._CACHE.clear()
+    catalog._PACOTES.clear()
+    plano = verificar(tmp_path, *GRUPOS_QUE_BAIXAM)
+    resultado, resumo = sincronizar(tmp_path, plano, "--force")
+
+    assert resultado.exit_code == 3, resultado.output
+    assert resumo["status"] == "partial"
+    assert sorted(e["id"] for e in resumo["errors"]) == sorted(
+        f"descoberta:{g}" for g in GRUPOS_QUE_BAIXAM[3:]
+    )
+
+
+def plano_so_com_a_falha(tmp_path: Path, plano: Path) -> Path:
+    """O plano reduzido ao item de falha de descoberta: nenhum grupo foi verificado."""
+    dados = json.loads(plano.read_text(encoding="utf-8"))
+    dados["items"] = [i for i in dados["items"] if i["reason"] == "listing-error"]
+    assert dados["items"]
+    reduzido = tmp_path / "plano-reduzido.json"
+    reduzido.write_text(json.dumps(dados), encoding="utf-8")
+    return reduzido
+
+
+def test_plano_sem_nenhum_grupo_verificado_sai_1_com_a_causa(
+    rede_simulada: CkanInstavel, head_em_dia: None, tmp_path: Path
+) -> None:
+    """Só o grupo pedido falhou: não há coleta parcial, há falha."""
+    provocar(rede_simulada, "503")
+    plano = plano_so_com_a_falha(tmp_path, verificar(tmp_path, *GRUPOS_QUE_BAIXAM))
+
+    resultado, resumo = sincronizar(tmp_path, plano, "--force")
+
+    assert resultado.exit_code == 1, resultado.output
+    assert resumo["status"] == "failed"
+    assert [e["id"] for e in resumo["errors"]] == ["descoberta:licitacoes"]
+    assert "package_search" in ANSI.sub("", resultado.output)
+    dry, _ = sincronizar(tmp_path, plano, "--dry-run")
+    assert dry.exit_code == 1, dry.output
+
+
+def test_todos_os_grupos_pedidos_falhando_sai_1_no_check_e_no_sync(
+    rede_simulada: CkanInstavel, head_em_dia: None, tmp_path: Path
+) -> None:
+    provocar(rede_simulada, "503", [TEMA_LICITACOES, TEMA_CONTRATOS])
+    bruto = ["-o", str(tmp_path / "bruto")]
+
+    check = rodar("check", *bruto, "licitacoes", "contratos")
+    direto = rodar("sync", *bruto, "licitacoes", "contratos")
+    dry = rodar("sync", "--dry-run", *bruto, "licitacoes", "contratos")
+
+    assert [check.exit_code, direto.exit_code, dry.exit_code] == [1, 1, 1]
+    assert "package_search" in ANSI.sub("", direto.output)
+
+
+@pytest.mark.parametrize("causa", CAUSAS)
+def test_sync_direto_na_noite_em_dia_e_com_dry_run_saem_3(
+    rede_simulada: CkanInstavel, head_em_dia: None, tmp_path: Path, causa: str
+) -> None:
+    bruto = ["-o", str(tmp_path / "bruto")]
+    assert rodar("sync", *bruto, *GRUPOS_QUE_BAIXAM).exit_code == 0
+    provocar(rede_simulada, causa)
+    catalog._CACHE.clear()
+
+    direto = rodar("sync", *bruto, *GRUPOS_QUE_BAIXAM)
+    assert direto.exit_code == 3, direto.output
+    dry = rodar("sync", "--dry-run", *bruto, *GRUPOS_QUE_BAIXAM)
+    assert dry.exit_code == 3, dry.output
 
 
 # --- a biblioteca segue falhando alto sem ``falhas`` ------------------------------

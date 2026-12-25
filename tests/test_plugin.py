@@ -1,6 +1,9 @@
 """Tests for capes-fetcher Typer plugin (offline por padrão)."""
 
+import inspect
 import re
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -166,3 +169,43 @@ def test_probe_head_usa_o_cliente_padrao_com_orcamento_curto(
     assert visto["timeout"].read == plugin.PROBE_TIMEOUT
     assert visto["timeout"].connect == plugin.PROBE_TIMEOUT
     assert visto["attempts"] == plugin.PROBE_ATTEMPTS
+
+
+def test_plugin_carrega_com_cli_sem_listing_error_reason() -> None:
+    """Sem o nome no SDK (``quantilica-cli`` anterior à 0.30.1), o plugin carrega."""
+    codigo = (
+        "import quantilica.cli.sdk as sdk\n"
+        "for nome in ('LISTING_ERROR_REASON', 'EXIT_SYNC_PARTIAL'):\n"
+        "    if hasattr(sdk, nome):\n"
+        "        delattr(sdk, nome)\n"
+        "import capes_fetcher.plugin as p\n"
+        "print(p.LISTING_ERROR_REASON, p.EXIT_SYNC_PARTIAL)\n"
+    )
+    saida = subprocess.run(
+        [sys.executable, "-I", "-c", codigo], capture_output=True, text=True, check=True
+    )
+    assert saida.stdout.split() == ["listing-error", "3"]
+
+
+def test_sdk_ainda_tem_o_run_sync_que_o_plugin_sobrescreve() -> None:
+    """O plugin sobrescreve ``FetcherApp._run_sync`` (método privado do SDK).
+
+    Se uma versão do SDK o renomear ou mudar os argumentos que o plugin lê, a
+    sinalização de falha de descoberta se perderia em silêncio: este teste falha antes.
+    """
+    from quantilica.cli.sdk import FetcherApp
+    from quantilica.cli.summary import SummaryRecorder
+
+    parametros = inspect.signature(FetcherApp._run_sync).parameters
+    assert "recorder" in parametros
+    for nome in ("dry_run", "from_plan"):
+        assert nome in parametros, nome
+        assert parametros[nome].kind is inspect.Parameter.KEYWORD_ONLY, nome
+    gravador = SummaryRecorder(
+        None, fetcher="x", command="sync", stats_source=lambda: None
+    )
+    assert hasattr(gravador, "errors")
+    from capes_fetcher.plugin import CapesApp, fetcher
+
+    assert isinstance(fetcher, CapesApp)
+    assert CapesApp._run_sync is not FetcherApp._run_sync
