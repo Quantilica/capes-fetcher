@@ -64,3 +64,38 @@ def test_fonte_de_antes_de_2026_11_28_contra_o_catalogo_novo() -> None:
         "2021-a-2025-servidores-da-capes",
         "2023-a-2025-projetos-de-cooperacao-internacional-pesquisa-scba",
     ]
+
+
+def test_comando_discover_fonte_fora_do_ar_sai_2_com_a_causa(monkeypatch) -> None:
+    from typer.testing import CliRunner
+
+    from capes_fetcher import discover as d
+    from capes_fetcher import plugin
+
+    def falha(*args, **kwargs):
+        raise TimeoutError("package_list demorou demais")
+
+    monkeypatch.setattr(d, "discover", falha)
+    r = CliRunner().invoke(plugin.app, ["discover", "--json"])
+    assert r.exit_code == 2
+    assert "package_list demorou demais" in r.output
+
+
+def test_comando_discover_com_novidade_e_json(monkeypatch) -> None:
+    from typer.testing import CliRunner
+
+    from capes_fetcher import discover as d
+    from capes_fetcher import plugin
+
+    nomes = _names() + ["2025-a-2028-servidores-da-capes"]
+    monkeypatch.setattr(d, "discover", lambda: discover(nomes))
+    r = CliRunner().invoke(plugin.app, ["discover", "--json"])
+    assert r.exit_code == 0, r.output
+    dados = json.loads(r.output)
+    assert dados["has_changes"] is True and dados["known"] == 88
+    assert [p["slug"] for p in dados["new_packages"]] == [
+        "2025-a-2028-servidores-da-capes"
+    ]
+    assert (
+        CliRunner().invoke(plugin.app, ["discover", "--fail-on-change"]).exit_code == 1
+    )

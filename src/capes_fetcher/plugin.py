@@ -359,7 +359,11 @@ def discover_cmd(
     """Detecta pacotes novos ou removidos no CKAN da CAPES (servidor lento)."""
     from .discover import discover
 
-    report = discover()
+    try:
+        report = discover()
+    except Exception as exc:  # noqa: BLE001 - falha é erro, nunca "sem novidades"
+        _out(f"Não consegui ler o CKAN da CAPES: {type(exc).__name__}: {exc}")
+        raise typer.Exit(2) from None
     if as_json:
         _out(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
     else:

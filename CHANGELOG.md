@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Alterado
+
+- `discover`: falha ao ler o CKAN (fonte fora do ar, bloqueio, resposta vazia) sai com código 2 e a causa na saída, em vez de um traceback com código 1. Para o job semanal de descoberta, 2 é "não consegui ler", nunca "sem novidades".
+
 ### Adicionado
 
 - **Contrato de colunas por dataset** (`src/capes_fetcher/contratos/<dataset_id>.columns.toml`, empacotado com o fetcher e lido por `capes_fetcher.lake.contrato()`): nomes descritivos, nome na fonte de todos os layouts (com os sinônimos de cabeçalho que o conversor reconhecia), tipo, sentinelas, descrição e unidade de cada coluna de `teses` (75 colunas), `programas` (33) e `cursos` (28). A tabela Variáveis das páginas em `docs/datasets/` passa a derivar dele.
