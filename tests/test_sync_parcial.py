@@ -281,6 +281,45 @@ def test_check_poe_a_falha_no_plano_e_lista_os_outros(
     }
 
 
+def test_sync_from_plan_conta_o_grupo_que_falhou_e_baixa_os_outros(
+    rede_simulada: CkanInstavel, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Ponta a ponta: o ``check`` registra a falha e o ``sync --from-plan`` a conta."""
+
+    def sem_head(url: str) -> Any:
+        raise OSError("sem rede")
+
+    monkeypatch.setattr(plugin, "_probe_head", sem_head)
+    rede_simulada.busca_com_status[TEMA_LICITACOES] = 503
+    bruto = tmp_path / "bruto"
+    plano = tmp_path / "plano.json"
+    resumo = tmp_path / "resumo.json"
+    verificado = rodar(
+        "check", "--out", str(plano), "-o", str(bruto), *GRUPOS_QUE_BAIXAM
+    )
+    assert verificado.exit_code == 0, verificado.output
+
+    resultado = rodar(
+        "sync",
+        "--from-plan",
+        str(plano),
+        "-o",
+        str(bruto),
+        "--summary-json",
+        str(resumo),
+    )
+
+    assert resultado.exit_code == 3, resultado.output
+    baixados = {p.parent.name for p in bruto.rglob("*.csv")}
+    assert {"teses", "programas", "cursos", "bolsistas-uab", "ofertas-uab"} <= baixados
+    assert "licitacoes" not in baixados
+    erros = json.loads(resumo.read_text(encoding="utf-8"))["errors"]
+    assert [e["id"] if isinstance(e, dict) else e[0] for e in erros] == [
+        "descoberta:licitacoes"
+    ]
+    assert "package_search" in ANSI.sub("", resultado.output)
+
+
 # --- a biblioteca segue falhando alto sem ``falhas`` ------------------------------
 
 

@@ -32,6 +32,7 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Alterado
 
+- Piso do `quantilica-cli` no grupo de desenvolvimento sobe de 0.30.0 para 0.30.1, a primeira versão cujo `sync --from-plan` conta o item `listing-error` do plano como erro; o plugin passa a usar `LISTING_ERROR_REASON` do SDK. Um host com `quantilica-cli` 0.30.0 ainda lista e baixa os outros grupos, mas o `sync --from-plan` não conta o grupo que falhou.
 - `discover`: falha ao ler o CKAN (fonte fora do ar, bloqueio, resposta vazia) sai com código 2 e a causa na saída, em vez de um traceback com código 1. Para quem agenda a descoberta, 2 é "não consegui ler", nunca "sem novidades".
 
 ### Adicionado

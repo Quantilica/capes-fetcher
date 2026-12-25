@@ -13,6 +13,7 @@ from typing import Any
 
 import typer
 from quantilica.cli.sdk import (
+    LISTING_ERROR_REASON,
     CheckPlan,
     CheckPlanItem,
     FetcherApp,
@@ -144,10 +145,6 @@ def _build_client() -> HttpClient:
         client.retry_base_delay = max(client.retry_base_delay, DOWNLOAD_RETRY_DELAY)
     client.headers = {**client.headers, "Accept-Encoding": "identity"}
     return apply_address_family(client)
-
-
-# Motivo do item do plano de um grupo que não pôde ser listado (o do SDK do host).
-LISTING_ERROR_REASON = "listing-error"
 
 
 class CapesApp(FetcherApp):
