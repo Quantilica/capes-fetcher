@@ -22,6 +22,9 @@ from test_lake_tipado import (  # noqa: E402
     BOLSISTAS_2021,
     BOLSISTAS_2024,
     BOLSISTAS_PROEB,
+    OFERTAS_2013,
+    OFERTAS_2017,
+    OFERTAS_2024,
     _parquets,
 )
 
@@ -392,6 +395,209 @@ def test_proeb_inventario_declara_o_dataset_da_pasta(tmp_path: Path) -> None:
     assert plano.path == caminho
     assert (plano.dataset, plano.skip_reason) == ("bolsistas-proeb", None)
     assert "bolsistas-proeb" in converter.datasets()
+
+
+# --- ofertas de cursos da UAB ---------------------------------------------------------
+
+
+def _oferta(header: list[str], **over: str) -> str:
+    base = {
+        "AN_INICIO_OFERTA": "2024",
+        "NM_REGIAO": "Sul",
+        "SG_UF": "ZZ",
+        "SG_INSTITUICAO_ENSINO": "UFIC",
+        "NM_IES": "UNIVERSIDADE FICTICIA DO EXEMPLO",
+        "DS_TIPO_CURSO": "Licenciatura",
+        "NM_CURSO": "PEDAGOGIA FICTICIA",
+        "ST_FORMACAO_PROFESSORES": "S",
+        "NM_SITUACAO_OFERTA": "Ativa",
+        "ID_POLO": "7",
+        "NM_POLO": "CIDADE FICTICIA-ZZ CENTRO",
+        "QT_CADASTRADOS": "10",
+        "QT_INGRESSANTES": "10",
+        "QT_FORMADO": "4",
+        **over,
+    }
+    return _linha(header, **base)
+
+
+def _gravar_oferta(
+    raiz: Path,
+    nome: str,
+    header: list[str],
+    linhas: list[str],
+    *,
+    sep: str = ";",
+    codec: str = "utf-8",
+) -> Path:
+    corpo = [sep.join(header), *(linha.replace(";", sep) for linha in linhas)]
+    return _gravar(raiz, "ofertas-uab", nome, corpo, codec)
+
+
+def test_ofertas_cada_era_com_o_seu_separador_no_mesmo_dataset(tmp_path: Path) -> None:
+    """2013 a 2020 vêm separados por vírgula; de 2021 em diante, por ponto e vírgula."""
+    raw = tmp_path / "raw"
+    _gravar_oferta(
+        raw,
+        "ofertas-uab_2013@20190923.csv",
+        OFERTAS_2013,
+        [_oferta(OFERTAS_2013, AN_INICIO_OFERTA="2013", QT_CURSANDO="1")],
+        sep=",",
+        codec="cp1252",
+    )
+    _gravar_oferta(
+        raw,
+        "ofertas-uab_2017@20210514.csv",
+        OFERTAS_2017,
+        [_oferta(OFERTAS_2017, AN_INICIO_OFERTA="2017", ST_FORMACAO_PROFESSORES="SIM")],
+        sep=",",
+    )
+    _gravar_oferta(
+        raw,
+        "ofertas-uab_2021@20230707.csv",
+        OFERTAS_2017,
+        [_oferta(OFERTAS_2017, AN_INICIO_OFERTA="2021", ST_FORMACAO_PROFESSORES="NÃO")],
+    )
+    _gravar_oferta(
+        raw,
+        "ofertas-uab_2024@20251016.csv",
+        OFERTAS_2024,
+        [_oferta(OFERTAS_2024, DS_EMAIL_POLO="polo@exemplo.invalid")],
+    )
+
+    res = converter.convert(raw, tmp_path / "lake")
+
+    assert (res.converted, res.skipped, res.errors) == (4, 0, [])
+    dados = _ler(tmp_path / "lake", "ofertas-uab").sort("ano")
+    assert dados["ano"].to_list() == [2013, 2017, 2021, 2024]
+    assert dados["ano_inicio_oferta"].to_list() == [2013, 2017, 2021, 2024]
+    # o código do polo é texto: 7 continua 7, sem virar número em lugar nenhum
+    assert dados["codigo_polo"].to_list() == ["7"] * 4
+    # SIM, NÃO, S: o mesmo lógico; a era sem a coluna vem nula
+    assert dados["formacao_professores"].to_list() == [None, True, False, True]
+    # contagens com o cabeçalho de cada era: uma coluna por conceito
+    assert dados["quantidade_formados"].to_list() == [4, 4, 4, None]
+    assert dados["quantidade_cadastrados"].to_list() == [10, 10, 10, None]
+    assert dados["quantidade_ingressantes"].to_list() == [None, None, None, 10]
+    assert dados["email_polo"].to_list() == [None, None, None, "polo@exemplo.invalid"]
+    assert dados["quantidade_cursando"].dtype == pl.Int64
+
+
+def test_ofertas_contagem_vazia_e_nula_nao_zero(tmp_path: Path) -> None:
+    """A fonte deixa a contagem vazia nas ofertas sem apuração: nulo, não 0."""
+    h = OFERTAS_2024
+    linhas = [
+        _oferta(h, QT_INGRESSANTES="", QT_FORMADOS="", NM_SITUACAO_OFERTA="Cancelada"),
+        _oferta(h, QT_INGRESSANTES="0", QT_FORMADOS="0"),
+    ]
+    _gravar_oferta(tmp_path / "raw", "ofertas-uab_2024@20251016.csv", h, linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    dados = _ler(tmp_path / "lake", "ofertas-uab")
+    assert dados["quantidade_ingressantes"].to_list() == [None, 0]
+    assert dados["quantidade_formados"].to_list() == [None, 0]
+
+
+def test_ofertas_a_particao_e_o_ano_de_inicio_da_oferta_de_cada_linha(
+    tmp_path: Path,
+) -> None:
+    h = OFERTAS_2024
+    linhas = [
+        _oferta(h, AN_INICIO_OFERTA="2023"),
+        _oferta(h, AN_INICIO_OFERTA="2024"),
+        _oferta(h, AN_INICIO_OFERTA="2024"),
+    ]
+    _gravar_oferta(tmp_path / "raw", "ofertas-uab_2024@20251016.csv", h, linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    base = tmp_path / "lake" / SOURCE_ID / "ofertas-uab"
+    assert sorted(p.name for p in base.glob("ano=*")) == ["ano=2023", "ano=2024"]
+    assert check_dataset(base) == []
+
+
+def test_ofertas_contagem_que_nao_e_inteiro_derruba_o_arquivo(tmp_path: Path) -> None:
+    h = OFERTAS_2024
+    _gravar_oferta(
+        tmp_path / "raw",
+        "ofertas-uab_2024@20251016.csv",
+        h,
+        [_oferta(h, QT_FORMADOS="muitos")],
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "quantidade_formados" in res.errors[0]
+
+
+def test_ofertas_formacao_de_professores_desconhecida_derruba_o_arquivo(
+    tmp_path: Path,
+) -> None:
+    """Um valor novo da fonte (nem SIM/S nem NÃO/N) não vira lógico em silêncio."""
+    h = OFERTAS_2024
+    _gravar_oferta(
+        tmp_path / "raw",
+        "ofertas-uab_2024@20251016.csv",
+        h,
+        [_oferta(h, ST_FORMACAO_PROFESSORES="TALVEZ")],
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "formacao_professores" in res.errors[0]
+
+
+def test_ofertas_coluna_nova_da_fonte_derruba_o_arquivo_com_o_nome(
+    tmp_path: Path,
+) -> None:
+    h = [*OFERTAS_2024, "QT_COLUNA_NOVA"]
+    _gravar_oferta(
+        tmp_path / "raw",
+        "ofertas-uab_2024@20251016.csv",
+        h,
+        [_oferta(h, QT_COLUNA_NOVA="1")],
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "QT_COLUNA_NOVA" in res.errors[0]
+
+
+def test_ofertas_segunda_rodada_pula_e_versao_nova_substitui(tmp_path: Path) -> None:
+    h = OFERTAS_2024
+    raw = tmp_path / "raw"
+    _gravar_oferta(raw, "ofertas-uab_2024@20251016.csv", h, [_oferta(h)])
+
+    primeira = converter.convert(raw, tmp_path / "lake")
+    segunda = converter.convert(raw, tmp_path / "lake")
+    assert (primeira.converted, segunda.converted, segunda.skipped) == (1, 0, 1)
+
+    # a CAPES republica o mesmo ano com uma linha a mais: o carimbo novo vence
+    _gravar_oferta(
+        raw, "ofertas-uab_2024@20261101.csv", h, [_oferta(h), _oferta(h, ID_POLO="8")]
+    )
+    terceira = converter.convert(raw, tmp_path / "lake")
+    assert (terceira.converted, terceira.errors) == (1, [])
+    assert _ler(tmp_path / "lake", "ofertas-uab").height == 2
+
+
+def test_ofertas_inventario_declara_o_dataset_da_pasta(tmp_path: Path) -> None:
+    h = OFERTAS_2024
+    caminho = _gravar_oferta(
+        tmp_path / "raw", "ofertas-uab_2024@20251016.csv", h, [_oferta(h)]
+    )
+
+    [plano] = converter.inventory(tmp_path / "raw")
+
+    assert plano.path == caminho
+    assert (plano.dataset, plano.skip_reason) == ("ofertas-uab", None)
+    assert "ofertas-uab" in converter.datasets()
 
 
 # --- contratos ------------------------------------------------------------------------

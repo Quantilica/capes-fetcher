@@ -61,6 +61,7 @@ DATASETS = [
     "cursos",
     "bolsistas-uab",
     "bolsistas-proeb",
+    "ofertas-uab",
     "contratos",
     "licitacoes",
 ]
@@ -78,6 +79,7 @@ COLUNA_ANO = {
     "cursos": ANO_BASE,
     "bolsistas-uab": "ano",
     "bolsistas-proeb": "ano",
+    "ofertas-uab": "ano_inicio_oferta",
     "contratos": "ano_contrato",
     # a data de publicacao e texto: o ano e o numero de quatro digitos dela
     "licitacoes": "publicacao_texto",

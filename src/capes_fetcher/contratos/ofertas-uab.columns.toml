@@ -1,0 +1,265 @@
+# Contrato de colunas do dataset capes/ofertas-uab.
+# Lido por capes_fetcher.lake.contrato(); descreve o CSV das ofertas de cursos do
+# Programa Universidade Aberta do Brasil (UAB) por polo, com a contagem de alunos por
+# situação, e o Parquet tipado que o conversor grava, particionado por ano (o ano de
+# início da oferta).
+#
+# Quatro layouts da fonte: 2013 a 2016 (23 colunas, vírgula, sem a sigla da IES, a
+# formação de professores e as matrículas canceladas), 2017 a 2020 (26 colunas, vírgula),
+# 2021 a 2023 (as mesmas 26 colunas, ponto e vírgula) e 2024 em diante (33 colunas:
+# contato do polo, contagens renomeadas no plural e duas colunas novas de alunos). A
+# coluna que o layout não traz não é gravada naquele Parquet.
+
+[dataset]
+id = "ofertas-uab"
+contract_version = 1
+colunas_extras = "erro"
+
+
+[[coluna]]
+nome = "ano_inicio_oferta"
+nome_na_fonte = ["AN_INICIO_OFERTA"]
+tipo = "int32"
+unidade = "ano"
+chave_cruzamento = true
+descricao = "Ano de início da oferta do curso (quatro dígitos). Cada arquivo da fonte traz um só ano de início, e é ele que define a partição `ano` do lake: o arquivo de 2024 reúne as ofertas que começaram em 2024, não os dados de 2024 de ofertas antigas. O ano de início não é o ano em que os números de alunos foram apurados (a fonte não diz quando)."
+
+[[coluna]]
+nome = "nome_regiao_ies"
+nome_na_fonte = ["NM_REGIAO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Nome da região do país onde fica a instituição de ensino superior (IES) que oferta o curso (Centro-Oeste, Nordeste, Norte, Sudeste ou Sul). Vem vazio em algumas linhas de 2022 a 2024 (4 em 2022, 42 em 2023, 23 em 2024)."
+
+[[coluna]]
+nome = "sigla_uf_ies"
+nome_na_fonte = ["SG_UF"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Sigla da unidade da federação da IES que oferta o curso, com 2 letras. Vem vazia nas mesmas linhas em que a região da IES vem vazia."
+
+[[coluna]]
+nome = "sigla_ies"
+nome_na_fonte = ["SG_INSTITUICAO_ENSINO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Sigla da IES que oferta o curso. Não existe nos arquivos de 2013 a 2016 (só o nome)."
+
+[[coluna]]
+nome = "nome_ies"
+nome_na_fonte = ["NM_IES"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Nome da IES que oferta o curso."
+
+[[coluna]]
+nome = "tipo_curso"
+nome_na_fonte = ["DS_TIPO_CURSO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Tipo do curso: Licenciatura, Bacharelado, Especialização, Tecnológico, Aperfeiçoamento (2013 a 2016, 2018 e 2019) e Extensão (2013, 2014, 2024 e 2025)."
+
+[[coluna]]
+nome = "nome_curso"
+nome_na_fonte = ["NM_CURSO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Nome do curso, em maiúsculas, com acento em alguns arquivos e sem acento em outros."
+
+[[coluna]]
+nome = "formacao_professores"
+nome_na_fonte = ["ST_FORMACAO_PROFESSORES"]
+tipo = "bool"
+verdadeiro = ["SIM", "S"]
+falso = ["NÃO", "NAO", "N"]
+descricao = "Verdadeiro quando o curso é da área de formação de professores, segundo o metadado oficial (Situação do curso em relação à área de formação de professores). A fonte grava SIM e NÃO de 2017 a 2023 e S e N de 2024 em diante. Não existe nos arquivos de 2013 a 2016."
+
+[[coluna]]
+nome = "situacao_oferta"
+nome_na_fonte = ["NM_SITUACAO_OFERTA"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Situação da oferta do curso na data da apuração: Ativa, Concluída, A ser concluída, A ser iniciada ou Cancelada (nem todos os valores existem em todos os arquivos)."
+
+[[coluna]]
+nome = "codigo_polo"
+nome_na_fonte = ["ID_POLO"]
+tipo = "string"
+limpeza = "aparar"
+chave_cruzamento = true
+descricao = "Identificação do polo de apoio presencial UAB (número do cadastro do programa), guardada como texto, como os demais códigos. O mesmo polo aparece em várias linhas (uma por curso ofertado nele)."
+
+[[coluna]]
+nome = "sigla_regiao_polo"
+nome_na_fonte = ["SG_REGIAO_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Sigla da região do país onde fica o polo (N, NE, CO, SE ou S)."
+
+[[coluna]]
+nome = "sigla_uf_polo"
+nome_na_fonte = ["SG_UF_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Sigla da unidade da federação do polo, com 2 letras."
+
+[[coluna]]
+nome = "situacao_polo"
+nome_na_fonte = ["NM_SITUACAO_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Situação do polo: Ativo, Inativo, Desligado ou, só no arquivo de 2025, Provisório (nem todos os valores existem em todos os arquivos)."
+
+[[coluna]]
+nome = "nome_polo"
+nome_na_fonte = ["NM_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Nome do polo, em geral o município seguido do bairro ou da unidade (município e UF, seguidos do bairro ou da unidade)."
+
+[[coluna]]
+nome = "nome_municipio_polo"
+nome_na_fonte = ["NM_MUNICIPIO_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Nome do município do polo."
+
+[[coluna]]
+nome = "endereco_polo"
+nome_na_fonte = ["DS_ENDERECO_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Endereço (logradouro) do polo. Só existe de 2024 em diante."
+
+[[coluna]]
+nome = "numero_endereco_polo"
+nome_na_fonte = ["NR_ENDERECO_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Número do endereço do polo, em texto (pode ser S/N ou ter letras). Só existe de 2024 em diante."
+
+[[coluna]]
+nome = "nome_bairro_polo"
+nome_na_fonte = ["NM_BAIRRO_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Bairro do polo. Só existe de 2024 em diante."
+
+[[coluna]]
+nome = "ddd_polo"
+nome_na_fonte = ["NR_DDD_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "DDD do telefone do polo, em texto. Só existe de 2024 em diante."
+
+[[coluna]]
+nome = "telefone_polo"
+nome_na_fonte = ["NR_TELEFONE_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Telefone de contato do polo, em texto e sem máscara. Só existe de 2024 em diante; é contato institucional do polo, mas pode ser de uma pessoa."
+
+[[coluna]]
+nome = "email_polo"
+nome_na_fonte = ["DS_EMAIL_POLO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "E-mail de contato do polo. Só existe de 2024 em diante; boa parte dos endereços é de provedores gratuitos (gmail.com, hotmail.com, yahoo.com.br), então pode ser de uma pessoa, e não da instituição."
+
+[[coluna]]
+nome = "quantidade_cadastrados"
+nome_na_fonte = ["QT_CADASTRADOS", "QT_CADASTRADO"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos cadastrados na oferta (matriculados nos cursos do programa e cadastrados no SisUAB, segundo o metadado oficial). Só existe de 2013 a 2023; de 2024 em diante a fonte traz `quantidade_ingressantes`, que não se deve somar a esta sem conferir (veja os cuidados de uso)."
+
+[[coluna]]
+nome = "quantidade_ingressantes"
+nome_na_fonte = ["QT_INGRESSANTES"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos ingressantes na oferta (segundo o metadado oficial de 2023 a 2025). Só existe de 2024 em diante."
+
+[[coluna]]
+nome = "quantidade_cursando"
+nome_na_fonte = ["QT_CURSANDO"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos em curso na oferta (matriculados no semestre vigente e que cumprem as atividades obrigatórias, segundo o metadado oficial). Só existe de 2013 a 2023."
+
+[[coluna]]
+nome = "quantidade_matriculados"
+nome_na_fonte = ["QT_MATRICULADOS"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos matriculados na oferta (segundo o metadado oficial de 2023 a 2025, com o mesmo código de variável que a coluna de alunos em curso dos arquivos anteriores). Só existe de 2024 em diante, e não é comparável: vem vazia em todas as linhas de 2024 e, em 2025, é igual a `quantidade_ingressantes` em todas as linhas."
+
+[[coluna]]
+nome = "quantidade_desvinculados"
+nome_na_fonte = ["QT_DESVINCULADO"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos desvinculados: desistentes que oficializaram a desistência junto à instituição ofertante."
+
+[[coluna]]
+nome = "quantidade_desistentes"
+nome_na_fonte = ["QT_DESISTENTE"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos desistentes que não oficializaram a desistência junto à instituição ofertante."
+
+[[coluna]]
+nome = "quantidade_falecidos"
+nome_na_fonte = ["QT_FALECIDO"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos que faleceram enquanto eram alunos efetivos do curso."
+
+[[coluna]]
+nome = "quantidade_formados"
+nome_na_fonte = ["QT_FORMADO", "QT_FORMADOS"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos que concluíram o curso e foram diplomados. O cabeçalho é QT_FORMADO até 2023 e QT_FORMADOS de 2024 em diante."
+
+[[coluna]]
+nome = "quantidade_trancados"
+nome_na_fonte = ["QT_TRANCADO", "QT_TRANCADOS"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos que solicitaram trancamento de matrícula. O cabeçalho é QT_TRANCADO até 2023 e QT_TRANCADOS de 2024 em diante."
+
+[[coluna]]
+nome = "quantidade_retidos_tcc"
+nome_na_fonte = ["QT_RETIDO_TCC", "QT_RETIDOS_TCC"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos que não concluíram o trabalho final de curso, exigido para a conclusão, e por isso não foram diplomados. O cabeçalho é QT_RETIDO_TCC até 2023 e QT_RETIDOS_TCC de 2024 em diante."
+
+[[coluna]]
+nome = "quantidade_transferidos"
+nome_na_fonte = ["QT_TRANSFERIDO"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos que pediram transferência de curso ou de polo, ou foram transferidos pela instituição."
+
+[[coluna]]
+nome = "quantidade_nao_concluintes"
+nome_na_fonte = ["QT_NAO_CONCLUINTE"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos que, um ano depois do prazo regular do curso, ainda aguardam a indicação definitiva de situação (segundo o metadado oficial). Em 2025 o total é muito maior que nos anos anteriores."
+
+[[coluna]]
+nome = "quantidade_matriculas_canceladas"
+nome_na_fonte = ["QT_MATRICULA_CANCELADA"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos com a matrícula cancelada. Só existe de 2017 em diante."
+
+[[coluna]]
+nome = "quantidade_nao_matriculados_semestre"
+nome_na_fonte = ["QT_NAO_MATRICULADO_SEMESTRE"]
+tipo = "int64"
+unidade = "alunos"
+descricao = "Quantitativo de alunos não matriculados no semestre vigente (segundo o metadado oficial). Só existe de 2024 em diante, e é igual a `quantidade_matriculas_canceladas` em todas as linhas de 2024 e 2025."

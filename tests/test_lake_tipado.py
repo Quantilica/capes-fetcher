@@ -157,6 +157,53 @@ LICITACOES = (
 ).split(";")
 
 
+# Ofertas de cursos da UAB por polo: quatro layouts (23, 26, 26 e 33 colunas). Dados
+# sintéticos: instituição, curso, polo e contato inventados, e-mail em exemplo.invalid.
+_OFERTAS_A = (
+    "AN_INICIO_OFERTA;NM_REGIAO;SG_UF;NM_IES;DS_TIPO_CURSO;NM_CURSO;NM_SITUACAO_OFERTA;"
+    "ID_POLO;SG_REGIAO_POLO;SG_UF_POLO;NM_SITUACAO_POLO;NM_POLO;NM_MUNICIPIO_POLO;"
+    "QT_CADASTRADOS;QT_CURSANDO;QT_DESVINCULADO;QT_FALECIDO;QT_FORMADO;QT_TRANCADO;"
+    "QT_DESISTENTE;QT_RETIDO_TCC;QT_TRANSFERIDO;QT_NAO_CONCLUINTE"
+).split(";")
+OFERTAS_2013 = _OFERTAS_A
+OFERTAS_2017 = [
+    *_OFERTAS_A[:3],
+    "SG_INSTITUICAO_ENSINO",
+    *_OFERTAS_A[3:6],
+    "ST_FORMACAO_PROFESSORES",
+    *_OFERTAS_A[6:],
+    "QT_MATRICULA_CANCELADA",
+]
+OFERTAS_2024 = (
+    "AN_INICIO_OFERTA;NM_REGIAO;SG_UF;SG_INSTITUICAO_ENSINO;NM_IES;DS_TIPO_CURSO;"
+    "NM_CURSO;ST_FORMACAO_PROFESSORES;NM_SITUACAO_OFERTA;ID_POLO;SG_REGIAO_POLO;"
+    "SG_UF_POLO;NM_SITUACAO_POLO;NM_POLO;NM_MUNICIPIO_POLO;DS_ENDERECO_POLO;"
+    "NR_ENDERECO_POLO;NM_BAIRRO_POLO;NR_DDD_POLO;NR_TELEFONE_POLO;DS_EMAIL_POLO;"
+    "QT_INGRESSANTES;QT_MATRICULADOS;QT_DESVINCULADO;QT_DESISTENTE;QT_FALECIDO;"
+    "QT_FORMADOS;QT_TRANCADOS;QT_RETIDOS_TCC;QT_TRANSFERIDO;QT_NAO_CONCLUINTE;"
+    "QT_MATRICULA_CANCELADA;QT_NAO_MATRICULADO_SEMESTRE"
+).split(";")
+_OFERTA = {
+    "NM_REGIAO": "Sul",
+    "SG_UF": "ZZ",
+    "SG_INSTITUICAO_ENSINO": "UFIC",
+    "NM_IES": "UNIVERSIDADE FICTICIA DO EXEMPLO",
+    "DS_TIPO_CURSO": "Licenciatura",
+    "NM_CURSO": "PEDAGOGIA FICTICIA",
+    "NM_SITUACAO_OFERTA": "Concluída",
+    "ID_POLO": "0007",
+    "SG_REGIAO_POLO": "S",
+    "SG_UF_POLO": "ZZ",
+    "NM_SITUACAO_POLO": "Ativo",
+    "NM_POLO": "CIDADE FICTICIA-ZZ CENTRO",
+    "NM_MUNICIPIO_POLO": "Cidade Ficticia",
+    "QT_DESVINCULADO": "2",
+    "QT_FALECIDO": "0",
+    "QT_TRANSFERIDO": "1",
+    "QT_NAO_CONCLUINTE": "3",
+}
+
+
 @dataclass(frozen=True)
 class Case:
     """A synthetic raw CSV with the real header of one era and one dataset."""
@@ -572,6 +619,113 @@ CASES = (
         nulls=(),
     ),
     Case(
+        key="ofertas-uab_2013",
+        dataset_id="ofertas-uab",
+        file_name="ofertas-uab_2013@20190923.csv",
+        header=OFERTAS_2013,
+        values={
+            **_OFERTA,
+            "AN_INICIO_OFERTA": "2013",
+            "QT_CADASTRADOS": "40",
+            "QT_CURSANDO": "0",
+            "QT_FORMADO": "30",
+            "QT_TRANCADO": "1",
+            "QT_DESISTENTE": "3",
+            "QT_RETIDO_TCC": "0",
+        },
+        schema={
+            "ano_inicio_oferta": "int32",
+            "codigo_polo": "string",
+            "quantidade_cadastrados": "int64",
+        },
+        first_row={
+            "ano_inicio_oferta": 2013,
+            "nome_regiao_ies": "Sul",
+            "codigo_polo": "0007",  # código, não número: o zero à esquerda fica
+            "situacao_oferta": "Concluída",
+            "quantidade_cadastrados": 40,
+            "quantidade_formados": 30,
+        },
+        nulls=(
+            "sigla_ies",
+            "formacao_professores",
+            "email_polo",
+            "quantidade_ingressantes",
+        ),
+    ),
+    Case(
+        key="ofertas-uab_2017",
+        dataset_id="ofertas-uab",
+        file_name="ofertas-uab_2017@20210514.csv",
+        header=OFERTAS_2017,
+        values={
+            **_OFERTA,
+            "AN_INICIO_OFERTA": "2017",
+            "ST_FORMACAO_PROFESSORES": "NÃO",
+            "QT_CADASTRADOS": "40",
+            "QT_CURSANDO": "10",
+            "QT_FORMADO": "20",
+            "QT_TRANCADO": "1",
+            "QT_DESISTENTE": "3",
+            "QT_RETIDO_TCC": "0",
+            "QT_MATRICULA_CANCELADA": "1",
+        },
+        schema={
+            "formacao_professores": "bool",
+            "quantidade_cursando": "int64",
+            "quantidade_matriculas_canceladas": "int64",
+        },
+        first_row={
+            "sigla_ies": "UFIC",
+            "formacao_professores": False,  # SIM e NÃO viram lógico
+            "quantidade_cursando": 10,
+            "quantidade_matriculas_canceladas": 1,
+        },
+        nulls=("endereco_polo", "quantidade_matriculados"),
+    ),
+    Case(
+        key="ofertas-uab_2024",
+        dataset_id="ofertas-uab",
+        file_name="ofertas-uab_2024@20251016.csv",
+        header=OFERTAS_2024,
+        values={
+            **_OFERTA,
+            "AN_INICIO_OFERTA": "2024",
+            "ST_FORMACAO_PROFESSORES": "S",  # S e N de 2024 em diante
+            "DS_ENDERECO_POLO": "RUA FICTICIA",
+            "NR_ENDERECO_POLO": "S/N",
+            "NM_BAIRRO_POLO": "CENTRO",
+            "NR_DDD_POLO": "00",
+            "NR_TELEFONE_POLO": "00000000",
+            "DS_EMAIL_POLO": "polo@exemplo.invalid",
+            "QT_INGRESSANTES": "50",
+            "QT_MATRICULADOS": "",
+            "QT_DESISTENTE": "4",
+            "QT_FORMADOS": "30",
+            "QT_TRANCADOS": "1",
+            "QT_RETIDOS_TCC": "2",
+            "QT_MATRICULA_CANCELADA": "5",
+            "QT_NAO_MATRICULADO_SEMESTRE": "5",
+        },
+        schema={
+            "formacao_professores": "bool",
+            "telefone_polo": "string",
+            "quantidade_ingressantes": "int64",
+            "quantidade_formados": "int64",
+        },
+        first_row={
+            "formacao_professores": True,
+            "numero_endereco_polo": "S/N",
+            "telefone_polo": "00000000",
+            "email_polo": "polo@exemplo.invalid",
+            "quantidade_ingressantes": 50,
+            "quantidade_formados": 30,  # QT_FORMADOS é sinônimo de QT_FORMADO
+            "quantidade_retidos_tcc": 2,
+            "quantidade_nao_matriculados_semestre": 5,
+        },
+        nulls=("quantidade_cadastrados", "quantidade_cursando"),
+    ),
+    Case(
         key="contratos_2013",
         dataset_id="contratos",
         file_name="contratos_2013@20180329.csv",
@@ -797,7 +951,7 @@ def _nomes_do_cabecalho(dataset_id: str, header: list[str]) -> list[str]:
 
 def test_cases_cover_every_dataset_and_era() -> None:
     assert {c.dataset_id for c in CASES} == set(DATASETS)
-    assert len(CASES) == 6 + 4 + 1 + 5 + 2
+    assert len(CASES) == 6 + 4 + 1 + 3 + 5 + 2
 
 
 @pytest.mark.parametrize("dataset_id", DATASETS)

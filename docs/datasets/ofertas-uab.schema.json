@@ -1,0 +1,291 @@
+{
+  "fonte": "capes",
+  "dataset": "ofertas-uab",
+  "gerado_em": "2026-12-25T20:33:00+00:00",
+  "particoes": [
+    "ano"
+  ],
+  "colunas": [
+    {
+      "nome": "ano_inicio_oferta",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_regiao_ies",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "sigla_uf_ies",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_ies",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "tipo_curso",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_curso",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "situacao_oferta",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "codigo_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "sigla_regiao_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "sigla_uf_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "situacao_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_municipio_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_cadastrados",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2023"
+    },
+    {
+      "nome": "quantidade_cursando",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2023"
+    },
+    {
+      "nome": "quantidade_desvinculados",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_desistentes",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_falecidos",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_formados",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_trancados",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_retidos_tcc",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_transferidos",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_nao_concluintes",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "sigla_ies",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2017",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "formacao_professores",
+      "tipos": [
+        "bool"
+      ],
+      "periodo_inicio": "2017",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_matriculas_canceladas",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2017",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "endereco_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "numero_endereco_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_bairro_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "ddd_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "telefone_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "email_polo",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_ingressantes",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_matriculados",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "quantidade_nao_matriculados_semestre",
+      "tipos": [
+        "int64"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2025"
+    }
+  ],
+  "arquivos": 13
+}

@@ -1,6 +1,6 @@
 # CAPES — pós-graduação (`capes`)
 
-O `capes-fetcher` coleta dados abertos da Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES), fundação do Ministério da Educação, a partir do portal de dados abertos da instituição (CKAN). Converte para o lake em Parquet particionado conjuntos sobre a pós-graduação stricto sensu brasileira, extraídos da Plataforma Sucupira (o catálogo de teses e dissertações, os programas e os cursos), e sobre a gestão da própria CAPES e do programa Universidade Aberta do Brasil (bolsistas da UAB).
+O `capes-fetcher` coleta dados abertos da Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES), fundação do Ministério da Educação, a partir do portal de dados abertos da instituição (CKAN). Converte para o lake em Parquet particionado conjuntos sobre a pós-graduação stricto sensu brasileira, extraídos da Plataforma Sucupira (o catálogo de teses e dissertações, os programas e os cursos), e sobre a gestão da própria CAPES, o programa Universidade Aberta do Brasil (bolsistas e ofertas de cursos da UAB) e os mestrados profissionais em rede do ProEB (bolsistas).
 
 | Dataset | O que é | Origem | Período | Página |
 |---|---|---|---|---|
@@ -9,6 +9,7 @@ O `capes-fetcher` coleta dados abertos da Coordenação de Aperfeiçoamento de P
 | `cursos` | Cursos (mestrado, doutorado e variantes profissionais) dos programas, por ano-base | Pacotes "Cursos da Pós-Graduação Stricto Sensu" | 2013 a 2024 (veja os cuidados de uso) | [cursos](datasets/cursos.md) |
 | `bolsistas-uab` | Pagamentos de bolsas aos bolsistas da Universidade Aberta do Brasil (UAB), por mês de referência | Pacotes "Bolsistas da Universidade Aberta do Brasil (UAB)" | 2013 a 2024 (sem 2025: veja a página) | [bolsistas-uab](datasets/bolsistas-uab.md) |
 | `bolsistas-proeb` | Pagamentos de bolsas aos bolsistas dos mestrados profissionais em rede nacional (ProEB), por mês de referência | Um CSV (ano-base 2025) que a fonte publica dentro do pacote de bolsistas da UAB | 2025 (só um ano: veja a página) | [bolsistas-proeb](datasets/bolsistas-proeb.md) |
+| `ofertas-uab` | Ofertas de cursos de educação a distância do Programa UAB por instituição, curso e polo, com a contagem de alunos por situação | Pacotes "Programa Universidade Aberta do Brasil (UAB)" | 2013 a 2025 (por ano de início da oferta) | [ofertas-uab](datasets/ofertas-uab.md) |
 | `contratos` | Contratos administrativos da CAPES com empresas (e termos aditivos, em 2013 a 2016): empresa, número, vigência e valor máximo | Pacotes "Contratos realizados pela CAPES" | 2010 a 2025 (por ano de registro do contrato) | [contratos](datasets/contratos.md) |
 | `licitacoes` | Licitações, dispensas e inexigibilidades da CAPES: data de publicação, modalidade, identificador no PNCP e valores estimado e homologado | Pacote "Licitações da CAPES" | 2023 a 2025 | [licitacoes](datasets/licitacoes.md) |
 
@@ -26,6 +27,7 @@ O fetcher guarda cada versão baixada com a data de coleta no nome do arquivo (`
 
 - `programas`, `cursos` e `teses` compartilham o código do programa: `codigo_programa` é o mesmo nos três (texto de 13 caracteres, cujos 8 primeiros dígitos correspondem ao código da instituição na CAPES, `codigo_ies`, segundo a documentação da CAPES). Numa amostra de 2024, os 126 programas presentes em `teses` constam todos em `programas`, e os 4.635 programas de `cursos` constam todos em `programas`.
 - Um programa tem um ou mais cursos (mestrado, doutorado); uma tese ou dissertação pertence a um programa.
+- `bolsistas-uab` (pagamentos de bolsas) e `ofertas-uab` (ofertas de cursos e contagem de alunos) são do mesmo programa e de temas diferentes do portal, e não compartilham código entre si. `bolsistas-proeb` é de outro programa (os mestrados profissionais em rede), com a mesma estrutura de pagamentos de `bolsistas-uab`, e vem de um arquivo que a fonte publica dentro do pacote da UAB.
 - Os pacotes da CAPES cobrem outros temas (bolsas, produção intelectual, docentes, periódicos, entre outros) que o fetcher cataloga, mas ainda não baixa nem converte.
 
 ## Quebras que valem para mais de um conjunto
