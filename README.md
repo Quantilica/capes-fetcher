@@ -96,7 +96,9 @@ viraram nulo por falha de conversão (`quantilica.cast_nulls`).
 - Nos cinco datasets novos (`bolsistas-uab`, `bolsistas-proeb`, `ofertas-uab`, `contratos` e
   `licitacoes`), dois arquivos que dividem um ano e trazem linhas inteiramente idênticas não
   são gravados juntos: o segundo é recusado, com os dois nomes, o ano e a contagem na mensagem
-  (dividir o ano sem linha em comum, como `contratos` em 2020, converte normalmente).
+  (dividir o ano sem linha em comum, como `contratos` em 2020, converte normalmente). O que
+  fica é o primeiro arquivo na ordem dos caminhos, não necessariamente o mais novo, e o recusado
+  perde também as linhas que não se repetem: retire do bruto a edição que não vale e reconverta.
 - Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos,
   sem `--force`; um lake gerado por versões anteriores é reconvertido na primeira rodada.
 

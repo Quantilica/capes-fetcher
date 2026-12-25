@@ -912,7 +912,10 @@ class CapesLakeConverter:
                     f"{label} e {rotulo} de {ds_type} dividem o ano {anos_txt} e "
                     f"trazem {n} linha(s) inteiramente identica(s) nele: gravar as "
                     f"duas dobraria essas linhas. {label} nao foi gravado ({rotulo} "
-                    "ja esta no lake); confira se um dos arquivos e copia do outro"
+                    "ja esta no lake); confira se um dos arquivos e copia do outro. "
+                    "Fica o primeiro na ordem dos caminhos, nao necessariamente o "
+                    "mais novo, e o recusado perde tambem as linhas que nao se "
+                    "repetem: retire do bruto a edicao que nao vale e reconverta"
                 )
 
     @staticmethod
