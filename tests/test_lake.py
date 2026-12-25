@@ -51,7 +51,8 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     # Era 2 (2013-2023): SNAKE_UPPER
     csv_era2 = (
         "AN_BASE;CD_PROGRAMA;NM_AUTOR;NM_PRODUCAO;NM_ORIENTADOR;NR_DOCUMENTO_DISCENTE\n"
-        "2018;33001P1;CARLOS PEREIRA;ANALISE SISTEMAS;JOSE SANTOS;98765432100\n"
+        "2018;33001P1;PESSOA FICTICIA 1;ANALISE SISTEMAS;PESSOA FICTICIA 2;"
+        "00000000000\n"
     )
     file_era2 = raw_dir / "br-capes-btd-2018@20261101.csv"
     file_era2.write_text(csv_era2, encoding="latin-1")
@@ -96,7 +97,7 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     assert "codigo_programa" in df_2018.columns
     assert "nome_discente" in df_2018.columns
     assert "titulo" in df_2018.columns
-    assert df_2018["nome_discente"][0] == "CARLOS PEREIRA"
+    assert df_2018["nome_discente"][0] == "PESSOA FICTICIA 1"
 
     df_2024 = pl.read_parquet(list(p_2024.glob("*.parquet"))[0])
     assert "ano_base" in df_2024.columns
