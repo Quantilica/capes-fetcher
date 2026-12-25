@@ -88,8 +88,8 @@ viraram nulo por falha de conversão (`quantilica.cast_nulls`).
 
 ## Cobertura do catálogo
 
-O CKAN da CAPES publica 88 pacotes (2026-11-28), fatias por era de 27 temas.
-O catálogo cobre os 88, em 11 grupos.
+O CKAN da CAPES publica 91 pacotes (2026-12-25), fatias por era de 28 temas.
+O catálogo cobre os 91, em 11 grupos.
 
 | Grupo | Temas | Pacotes | R1 (baixa) | Listado |
 |---|---:|---:|---:|---:|
@@ -101,11 +101,11 @@ O catálogo cobre os 88, em 11 grupos.
 | projetos | 3 | 11 | 0 | 11 |
 | bolsas | 6 | 17 | 0 | 17 |
 | formacao-professores | 4 | 8 | 0 | 8 |
-| fomento | 3 | 7 | 0 | 7 |
+| fomento | 3 | 8 | 0 | 8 |
 | periodicos | 1 | 5 | 0 | 5 |
-| gestao | 2 | 6 | 0 | 6 |
+| gestao | 3 | 8 | 0 | 8 |
 
-`list` e `sync` operam só no tier R1 (10 pacotes). O servidor da CAPES é lento
+`list` e `sync` operam só no tier R1 (10 pacotes). Os pacotes listados (81) são catalogados e não baixam: cada era de um tema é um pacote, e a era nova de um tema entra como mais um pacote do mesmo tema (a de 2023 a 2025 de bolsistas da UAB, contratos e licitações entrou em 2026-12-25). O servidor da CAPES é lento
 (`package_list` em ~130 s); os comandos que consultam o CKAN podem demorar.
 
 ## Rede: IPv4 por padrão

@@ -97,4 +97,20 @@ PACKAGES: tuple[CapesPackage, ...] = (
         n_xlsx=2,
         note="",
     ),
+    CapesPackage(
+        slug="2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab",
+        group=GROUP,
+        tema="indicadores-de-bolsas-auxilios-e-projetos-da-ded-capes",
+        title="Bolsistas da Universidade Aberta do Brasil (UAB)",
+        era_start=2023,
+        era_end=2025,
+        tier="listed",
+        n_csv=3,
+        n_xlsx=3,
+        note=(
+            "Voltou ao CKAN depois de sumir em 2026-11-28 (metadados de "
+            "2026-11-30); CSV por período: 2023-2024, 2024-2025 e 2025-2026. "
+            "Registra pessoas físicas (bolsistas); arquivo não baixado."
+        ),
+    ),
 )

@@ -1,4 +1,4 @@
-"""Catálogo completo da CAPES: 88 pacotes, 27 temas, tiers e aliases (sem rede)."""
+"""Catálogo completo da CAPES: 91 pacotes, 28 temas, tiers e aliases (sem rede)."""
 
 from __future__ import annotations
 
@@ -26,14 +26,14 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def test_catalogo_cobre_todos_os_pacotes_do_package_list() -> None:
-    """O catálogo estático == package_list gravado em 2026-11-28 (88 pacotes)."""
+    """O catálogo estático == package_list gravado em 2026-12-25 (91 pacotes)."""
     names = json.loads((FIXTURES / "package_list.json").read_text(encoding="utf-8"))
-    assert len(names) == 88
+    assert len(names) == 91
     assert set(CATALOG) == set(names)
 
 
-def test_27_temas_em_11_grupos() -> None:
-    assert len({pkg.tema for pkg in CATALOG.values()}) == 27
+def test_28_temas_em_11_grupos() -> None:
+    assert len({pkg.tema for pkg in CATALOG.values()}) == 28
     assert len(GROUPS) == 11
     for group in GROUPS:
         assert catalog_rows(group), group
@@ -68,7 +68,11 @@ def test_eras_validas() -> None:
 
 
 def test_mudancas_de_2026_11_28() -> None:
-    """Entram os dois pacotes novos; saem os três que a fonte deixou de publicar."""
+    """Entram os dois pacotes novos; saem os três que a fonte deixou de publicar.
+
+    Um dos três (``bolsistas-da-universidade-aberta-do-brasil-uab`` 2023-2025) voltou
+    em 2026-12 (ver ``test_mudancas_de_2026_12_25``).
+    """
     novos = {
         "2021-a-2025-servidores-da-capes": "gestao",
         "2023-a-2025-projetos-de-cooperacao-internacional-pesquisa-scba": "bolsas",
@@ -80,9 +84,47 @@ def test_mudancas_de_2026_11_28() -> None:
     retirados = {
         "2021-a-2025-dotacao-e-execucao-orcamentaria-da-capes",
         "2023-a-2025-bolsas-dos-mestrados-profissionais-em-rede-nacional-proeb",
-        "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab",
     }
     assert not retirados & set(CATALOG)
+
+
+def test_mudancas_de_2026_12_25() -> None:
+    """Três pacotes da era 2023-a-2025, cada um como edição nova do que já existe."""
+    novos = {
+        "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab": (
+            "fomento",
+            "2021-a-2022-bolsistas-da-universidade-aberta-do-brasil-uab",
+            3,
+        ),
+        "2023-a-2025-contratos-realizados-pela-capes": (
+            "gestao",
+            "2021-a-2022-contratos-realizados-pela-capes",
+            2,
+        ),
+        "2023-a-2025-licitacoes-da-capes": ("gestao", None, 2),
+    }
+    for slug, (group, era_anterior, n_csv) in novos.items():
+        pkg = CATALOG[slug]
+        assert (pkg.group, pkg.tier, pkg.n_csv, pkg.n_xlsx) == (
+            group,
+            "listed",
+            n_csv,
+            n_csv,
+        )
+        assert (pkg.era_start, pkg.era_end) == (2023, 2025)
+        if era_anterior is None:
+            # tema novo: nenhuma outra era dele no catálogo
+            assert [p for p in CATALOG.values() if p.tema == pkg.tema] == [pkg]
+        else:
+            # mesmo tema e mesmo título da era anterior: é edição, não dataset novo
+            anterior = CATALOG[era_anterior]
+            assert (pkg.tema, pkg.title) == (anterior.tema, anterior.title)
+            assert pkg.era_start > anterior.era_end
+    # as eras antigas dos mesmos temas não mudam
+    assert (
+        CATALOG["2021-a-2022-bolsistas-da-universidade-aberta-do-brasil-uab"].n_csv == 2
+    )
+    assert CATALOG["2021-a-2022-contratos-realizados-pela-capes"].n_csv == 1
 
 
 def test_pacote_listado_nunca_consulta_a_fonte(

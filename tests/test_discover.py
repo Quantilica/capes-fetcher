@@ -18,7 +18,7 @@ def _names() -> list[str]:
 
 def test_package_list_atual_nao_tem_novidade() -> None:
     report = discover(_names())
-    assert report.known == 88
+    assert report.known == 91
     assert not report.has_changes
 
 
@@ -51,19 +51,38 @@ def test_resposta_vazia_vira_erro() -> None:
 def test_fonte_de_antes_de_2026_11_28_contra_o_catalogo_novo() -> None:
     """O inverso do achado de 28/11: a fonte antiga aparece como novos e removidos."""
     names = _names()
-    names.remove("2021-a-2025-servidores-da-capes")
-    names.remove("2023-a-2025-projetos-de-cooperacao-internacional-pesquisa-scba")
+    for slug in (
+        "2021-a-2025-servidores-da-capes",
+        "2023-a-2025-projetos-de-cooperacao-internacional-pesquisa-scba",
+        "2023-a-2025-contratos-realizados-pela-capes",
+        "2023-a-2025-licitacoes-da-capes",
+    ):
+        names.remove(slug)
     names += [
         "2021-a-2025-dotacao-e-execucao-orcamentaria-da-capes",
         "2023-a-2025-bolsas-dos-mestrados-profissionais-em-rede-nacional-proeb",
-        "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab",
     ]
     report = discover(names)
-    assert [p["slug"] for p in report.new_packages] == names[-3:]
+    assert [p["slug"] for p in report.new_packages] == names[-2:]
     assert sorted(report.removed_packages) == [
         "2021-a-2025-servidores-da-capes",
+        "2023-a-2025-contratos-realizados-pela-capes",
+        "2023-a-2025-licitacoes-da-capes",
         "2023-a-2025-projetos-de-cooperacao-internacional-pesquisa-scba",
     ]
+
+
+def test_achado_de_2026_12_25_entra_no_catalogo() -> None:
+    """O discover de 25/12 achou três pacotes; com eles no catálogo, nada resta."""
+    names = _names()
+    novos = [
+        "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab",
+        "2023-a-2025-contratos-realizados-pela-capes",
+        "2023-a-2025-licitacoes-da-capes",
+    ]
+    assert all(n in names for n in novos)
+    report = discover(names)
+    assert report.new_packages == [] and report.removed_packages == []
 
 
 def test_comando_discover_fonte_fora_do_ar_sai_2_com_a_causa(monkeypatch) -> None:
@@ -92,7 +111,7 @@ def test_comando_discover_com_novidade_e_json(monkeypatch) -> None:
     r = CliRunner().invoke(plugin.app, ["discover", "--json"])
     assert r.exit_code == 0, r.output
     dados = json.loads(r.output)
-    assert dados["has_changes"] is True and dados["known"] == 88
+    assert dados["has_changes"] is True and dados["known"] == 91
     assert [p["slug"] for p in dados["new_packages"]] == [
         "2025-a-2028-servidores-da-capes"
     ]

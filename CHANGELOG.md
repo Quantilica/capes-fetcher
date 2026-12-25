@@ -7,6 +7,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+
+- Catálogo: os três pacotes novos que o `discover` achou em 2026-12-25, todos da era 2023 a 2025 e todos `listed` (catalogados, sem download, como as eras anteriores dos mesmos temas): `2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab` (grupo `fomento`, mesmo tema e título das eras 2013-2016, 2017-2020 e 2021-2022; 3 CSV e 3 XLSX, de 2023-2024, 2024-2025 e 2025-2026; é um dos três pacotes que sumiram em 2026-11-28 e voltou, com metadados de 2026-11-30; registra pessoas físicas, bolsistas), `2023-a-2025-contratos-realizados-pela-capes` (grupo `gestao`, tema `contratos-realizados-pela-capes`, edição seguinte à de 2021-2022; 2 CSV e 2 XLSX, de 2023-2024 e 2025-2026) e `2023-a-2025-licitacoes-da-capes` (grupo `gestao`, tema novo `licitacoes-da-capes`, única era publicada; 2 CSV e 2 XLSX, de 2023-2024 e 2025-2026). O catálogo passa de 88 para 91 pacotes e de 27 para 28 temas; o grupo `gestao` passa a se chamar "Gestão: Contratos, Licitações e Servidores da CAPES". As eras antigas não mudam e o tier R1 (teses, programas e cursos) também não: nada dos três é baixado nem convertido, então não há contrato de colunas, conversor nem reconversão do lake para eles. Os três ficam fora do lake enquanto as eras anteriores dos mesmos temas estiverem só listadas (ver o README, "Cobertura do catálogo").
+
 ### Alterado
 
 - `discover`: falha ao ler o CKAN (fonte fora do ar, bloqueio, resposta vazia) sai com código 2 e a causa na saída, em vez de um traceback com código 1. Para o job semanal de descoberta, 2 é "não consegui ler", nunca "sem novidades".
