@@ -98,7 +98,7 @@ Registro das teses, dissertações e outros trabalhos de conclusão dos cursos d
 
 ## Variáveis
 
-A tabela deriva do contrato de colunas do fetcher (`contratos/teses.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_matricula` (`date`), `data_hora_defesa` e as `data_hora_*` (`timestamp`) leem todos os formatos da fonte na mesma coluna (veja Cuidados de uso). Os layouts são A (1987 a 2012), B (2013 a 2016) e C (2017 em diante); a coluna que só existe em alguns deles fica nula nos demais. A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
+A tabela deriva do contrato de colunas do fetcher (`contratos/teses.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_matricula` (`date`), `data_hora_defesa` e as `data_hora_*` (`timestamp`) leem todos os formatos da fonte na mesma coluna (veja Cuidados de uso). Os layouts são A (1987 a 2012), B (2013 a 2016) e C (2017 em diante); a coluna que só existe em alguns deles fica nula nos demais. A coluna "Período" fica vazia: o esquema de referência vem de uma conversão de teste, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -187,7 +187,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/teses.columns.toml
 - Um conceito é uma só coluna, qualquer que seja o layout: o contrato lista todos os cabeçalhos da fonte (`nome_na_fonte`). `nome_regiao` vem de `Regiao` (1987 a 2012) e de `NM_REGIAO` (2013 em diante); `sigla_uf`, de `Uf` e `SG_UF_IES`; `nome_grande_area`, de `GrandeAreaDescricao` e `NM_GRANDE_AREA_CONHECIMENTO`; `quantidade_paginas`, de `NumeroPaginas` e `NR_PAGINAS`; `volume`, de `Volume` e `NR_VOLUME`; e assim `codigo_grande_area`, `codigo_area_conhecimento`, `nome_linha_pesquisa`, `descricao_biblioteca_depositaria`, `nome_idioma` e `url_texto_completo`. Um arquivo que traga dois cabeçalhos do mesmo conceito (por exemplo `Regiao` e `NM_REGIAO`) falha na conversão, nomeando os dois e a coluna.
 - Nulos: `-1` em `quantidade_paginas` (297 linhas) e em `volume` (299 linhas) vira nulo, por sentinela declarada no contrato. Os 1.671.169 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão (varredura integral, conferida em 2026-12-17).
 - A partição `ano` vem da coluna do ano-base de cada linha (primeiro número de 4 dígitos entre 1900 e 2100); linha sem ano válido vai para a partição de quarentena, sem ano inventado. Um ano-base que não é número derruba a conversão do arquivo.
-- O esquema de referência (`teses.schema.json`) reúne as 75 colunas, gerado de uma conversão de ensaio de arquivos dos três layouts (1987, 2012, 2013 e 2017); a chave não é declarada: ver cuidados de uso.
+- O esquema de referência (`teses.schema.json`) reúne as 75 colunas, gerado de uma conversão de teste de arquivos dos três layouts (1987, 2012, 2013 e 2017); a chave não é declarada: ver cuidados de uso.
 
 ## Cuidados de uso
 

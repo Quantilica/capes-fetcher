@@ -68,7 +68,7 @@ Cadastro anual dos cursos que compõem os programas de pós-graduação stricto 
 
 ## Variáveis
 
-A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_hora_situacao_curso` é um instante (formato SAS `DDMMMAAAA:HH:MM:SS` na fonte). A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
+A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_hora_situacao_curso` é um instante (formato SAS `DDMMMAAAA:HH:MM:SS` na fonte). A coluna "Período" fica vazia: o esquema de referência vem de uma conversão de teste, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -109,7 +109,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/cursos.columns.tom
 - Os nomes e os tipos das colunas vêm do contrato de colunas do fetcher (`contratos/cursos.columns.toml`), que também guarda o nome de cada coluna na fonte (`NM_GRAU_CURSO` vira `nome_grau_curso`, `SG_UF_PROGRAMA` vira `sigla_uf`, `CD_CURSO_PPG` vira `codigo_curso`). Uma coluna nova na fonte faz a conversão do arquivo falhar, com o nome da coluna na mensagem, até o contrato declará-la.
 - Nulos: `AN_INICIO_PREVISTO` = `9999` vira nulo, por sentinela declarada no contrato (485 das 79.989 linhas dos 12 anos do lake anterior). Os 79.989 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão, datas incluídas (varredura integral, conferida em 2026-12-17).
 - A partição `ano` vem da coluna do ano-base (`ano_base`) de cada linha; o ano do nome do arquivo só vale quando o arquivo não tem essa coluna, e então ele precisa ser único, senão o arquivo falha na conversão. Se o nome e a coluna divergem, vale a coluna e a conversão avisa. Se dois arquivos cobrem exatamente os mesmos anos, o de conteúdo idêntico é ignorado com aviso e o de conteúdo diferente gera erro; essa checagem vale dentro de uma única execução de conversão.
-- O esquema de referência (`cursos.schema.json`) tem 28 colunas, gerado de uma conversão de ensaio de um arquivo de 2013 (cursos tem um só layout).
+- O esquema de referência (`cursos.schema.json`) tem 28 colunas, gerado de uma conversão de teste de um arquivo de 2013 (cursos tem um só layout).
 
 ## Cuidados de uso
 

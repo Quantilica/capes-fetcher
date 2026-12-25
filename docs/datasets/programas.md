@@ -70,7 +70,7 @@ Cadastro anual dos programas de pós-graduação stricto sensu reconhecidos no p
 
 ## Variáveis
 
-A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_hora_situacao_programa` é um instante (formato SAS `DDMMMAAAA:HH:MM:SS` na fonte). Os layouts são P1 (2013 a 2016) e P2 (2017 em diante). A coluna "Período" fica vazia: o esquema de referência vem de um lake de ensaio, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
+A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.toml`): nome no lake, nome na fonte (os de todas as eras, quando mudam), tipo, descrição e unidade. As descrições seguem os metadados oficiais da CAPES; onde a fonte não define a variável, a célula diz "não informado pela fonte". `data_hora_situacao_programa` é um instante (formato SAS `DDMMMAAAA:HH:MM:SS` na fonte). Os layouts são P1 (2013 a 2016) e P2 (2017 em diante). A coluna "Período" fica vazia: o esquema de referência vem de uma conversão de teste, que não representa os anos de cada layout; os anos em que cada coluna existe estão na descrição.
 
 | Coluna no lake | Na fonte | Tipo | Descrição | Unidade / códigos | Período |
 |---|---|---|---|---|---|
@@ -117,7 +117,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/programas.columns.
 - A coluna do ano de início do programa tem um nome em cada era na fonte (`ANO_INICIO_PROGRAMA`, 2013 a 2016, e `AN_INICIO_PROGRAMA`, de 2017 em diante) e é uma só no lake, `ano_inicio_programa`. Um arquivo que traga as duas falha na conversão, nomeando as duas.
 - Os 51.901 registros do lake anterior passam pelo contrato sem nenhuma falha de conversão (varredura integral, conferida em 2026-12-17).
 - A partição `ano` vem da coluna do ano-base (`ano_base`) de cada linha; o ano do nome do arquivo só vale quando o arquivo não tem essa coluna, e então ele precisa ser único, senão o arquivo falha na conversão. Se o nome e a coluna divergem, vale a coluna e a conversão avisa. Se dois arquivos cobrem exatamente os mesmos anos, o de conteúdo idêntico é ignorado com aviso e o de conteúdo diferente gera erro; essa checagem vale dentro de uma única execução de conversão.
-- O esquema de referência (`programas.schema.json`) tem 33 colunas, gerado de uma conversão de ensaio de um arquivo de cada layout (2013 e 2017).
+- O esquema de referência (`programas.schema.json`) tem 33 colunas, gerado de uma conversão de teste de um arquivo de cada layout (2013 e 2017).
 
 ## Cuidados de uso
 
