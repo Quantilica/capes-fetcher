@@ -19,6 +19,7 @@ colunas_extras = "erro"
 [[coluna]]
 nome = "ano_inicio_oferta"
 nome_na_fonte = ["AN_INICIO_OFERTA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "ano"
 chave_cruzamento = true
@@ -27,6 +28,7 @@ descricao = "Ano de início da oferta do curso (quatro dígitos). Cada arquivo d
 [[coluna]]
 nome = "nome_regiao_ies"
 nome_na_fonte = ["NM_REGIAO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome da região do país onde fica a instituição de ensino superior (IES) que oferta o curso (Centro-Oeste, Nordeste, Norte, Sudeste ou Sul). Vem vazio em algumas linhas de 2022 a 2024 (4 em 2022, 42 em 2023, 23 em 2024)."
@@ -34,6 +36,7 @@ descricao = "Nome da região do país onde fica a instituição de ensino superi
 [[coluna]]
 nome = "sigla_uf_ies"
 nome_na_fonte = ["SG_UF"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla da unidade da federação da IES que oferta o curso, com 2 letras. Vem vazia nas mesmas linhas em que a região da IES vem vazia."
@@ -48,6 +51,7 @@ descricao = "Sigla da IES que oferta o curso. Não existe nos arquivos de 2013 a
 [[coluna]]
 nome = "nome_ies"
 nome_na_fonte = ["NM_IES"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome da IES que oferta o curso."
@@ -55,6 +59,7 @@ descricao = "Nome da IES que oferta o curso."
 [[coluna]]
 nome = "tipo_curso"
 nome_na_fonte = ["DS_TIPO_CURSO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Tipo do curso: Licenciatura, Bacharelado, Especialização, Tecnológico, Aperfeiçoamento (2013 a 2016, 2018 e 2019) e Extensão (2013, 2014, 2024 e 2025)."
@@ -62,6 +67,7 @@ descricao = "Tipo do curso: Licenciatura, Bacharelado, Especialização, Tecnol�
 [[coluna]]
 nome = "nome_curso"
 nome_na_fonte = ["NM_CURSO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome do curso, em maiúsculas, com acento em alguns arquivos e sem acento em outros."
@@ -77,6 +83,7 @@ descricao = "Verdadeiro quando o curso é da área de formação de professores,
 [[coluna]]
 nome = "situacao_oferta"
 nome_na_fonte = ["NM_SITUACAO_OFERTA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Situação da oferta do curso na data da apuração: Ativa, Concluída, A ser concluída, A ser iniciada ou Cancelada (nem todos os valores existem em todos os arquivos)."
@@ -84,6 +91,7 @@ descricao = "Situação da oferta do curso na data da apuração: Ativa, Conclu�
 [[coluna]]
 nome = "codigo_polo"
 nome_na_fonte = ["ID_POLO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 chave_cruzamento = true
@@ -92,6 +100,7 @@ descricao = "Identificação do polo de apoio presencial UAB (número do cadastr
 [[coluna]]
 nome = "sigla_regiao_polo"
 nome_na_fonte = ["SG_REGIAO_POLO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla da região do país onde fica o polo (N, NE, CO, SE ou S)."
@@ -99,6 +108,7 @@ descricao = "Sigla da região do país onde fica o polo (N, NE, CO, SE ou S)."
 [[coluna]]
 nome = "sigla_uf_polo"
 nome_na_fonte = ["SG_UF_POLO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla da unidade da federação do polo, com 2 letras."
@@ -106,6 +116,7 @@ descricao = "Sigla da unidade da federação do polo, com 2 letras."
 [[coluna]]
 nome = "situacao_polo"
 nome_na_fonte = ["NM_SITUACAO_POLO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Situação do polo: Ativo, Inativo, Desligado ou, só no arquivo de 2025, Provisório (nem todos os valores existem em todos os arquivos)."
@@ -113,6 +124,7 @@ descricao = "Situação do polo: Ativo, Inativo, Desligado ou, só no arquivo de
 [[coluna]]
 nome = "nome_polo"
 nome_na_fonte = ["NM_POLO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome do polo, em geral o município seguido do bairro ou da unidade (município e UF, seguidos do bairro ou da unidade)."
@@ -120,6 +132,7 @@ descricao = "Nome do polo, em geral o município seguido do bairro ou da unidade
 [[coluna]]
 nome = "nome_municipio_polo"
 nome_na_fonte = ["NM_MUNICIPIO_POLO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome do município do polo."
@@ -197,6 +210,7 @@ descricao = "Quantitativo de alunos matriculados na oferta (segundo o metadado o
 [[coluna]]
 nome = "quantidade_desvinculados"
 nome_na_fonte = ["QT_DESVINCULADO"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos desvinculados: desistentes que oficializaram a desistência junto à instituição ofertante."
@@ -204,6 +218,7 @@ descricao = "Quantitativo de alunos desvinculados: desistentes que oficializaram
 [[coluna]]
 nome = "quantidade_desistentes"
 nome_na_fonte = ["QT_DESISTENTE"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos desistentes que não oficializaram a desistência junto à instituição ofertante."
@@ -211,6 +226,7 @@ descricao = "Quantitativo de alunos desistentes que não oficializaram a desist�
 [[coluna]]
 nome = "quantidade_falecidos"
 nome_na_fonte = ["QT_FALECIDO"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos que faleceram enquanto eram alunos efetivos do curso."
@@ -218,6 +234,7 @@ descricao = "Quantitativo de alunos que faleceram enquanto eram alunos efetivos 
 [[coluna]]
 nome = "quantidade_formados"
 nome_na_fonte = ["QT_FORMADO", "QT_FORMADOS"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos que concluíram o curso e foram diplomados. O cabeçalho é QT_FORMADO até 2023 e QT_FORMADOS de 2024 em diante."
@@ -225,6 +242,7 @@ descricao = "Quantitativo de alunos que concluíram o curso e foram diplomados. 
 [[coluna]]
 nome = "quantidade_trancados"
 nome_na_fonte = ["QT_TRANCADO", "QT_TRANCADOS"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos que solicitaram trancamento de matrícula. O cabeçalho é QT_TRANCADO até 2023 e QT_TRANCADOS de 2024 em diante."
@@ -232,6 +250,7 @@ descricao = "Quantitativo de alunos que solicitaram trancamento de matrícula. O
 [[coluna]]
 nome = "quantidade_retidos_tcc"
 nome_na_fonte = ["QT_RETIDO_TCC", "QT_RETIDOS_TCC"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos que não concluíram o trabalho final de curso, exigido para a conclusão, e por isso não foram diplomados. O cabeçalho é QT_RETIDO_TCC até 2023 e QT_RETIDOS_TCC de 2024 em diante."
@@ -239,6 +258,7 @@ descricao = "Quantitativo de alunos que não concluíram o trabalho final de cur
 [[coluna]]
 nome = "quantidade_transferidos"
 nome_na_fonte = ["QT_TRANSFERIDO"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos que pediram transferência de curso ou de polo, ou foram transferidos pela instituição."
@@ -246,6 +266,7 @@ descricao = "Quantitativo de alunos que pediram transferência de curso ou de po
 [[coluna]]
 nome = "quantidade_nao_concluintes"
 nome_na_fonte = ["QT_NAO_CONCLUINTE"]
+obrigatoria = true
 tipo = "int64"
 unidade = "alunos"
 descricao = "Quantitativo de alunos que, um ano depois do prazo regular do curso, ainda aguardam a indicação definitiva de situação (segundo o metadado oficial). Em 2025 o total é muito maior que nos anos anteriores."

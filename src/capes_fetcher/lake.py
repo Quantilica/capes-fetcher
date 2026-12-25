@@ -86,6 +86,17 @@ COLUNA_ANO = {
 }
 
 
+# Programa de fomento de cada dataset de bolsistas: o arquivo cuja coluna
+# ``SG_PROGRAMA`` traz o programa de outro dataset (o ProEB dentro do nome de
+# ``bolsistas-uab``, por exemplo) é recusado, em vez de ir para o lake como se fosse
+# do dataset. Valor ``(programa, aceita)``: ``aceita`` diz se o valor da linha
+# pertence ao dataset.
+_PROGRAMA_DO_DATASET: dict[str, tuple[str, Callable[[str], bool]]] = {
+    "bolsistas-uab": ("UAB", lambda valor: valor == "UAB"),
+    "bolsistas-proeb": ("ProEB", lambda valor: valor != "UAB"),
+}
+
+
 @cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
@@ -119,6 +130,42 @@ def _coluna_ano(columns: Sequence[str], dataset_id: str) -> str | None:
     campo = next(f for f in contrato(dataset_id).fields if f.name == nome)
     nomes = {fold_name(n) for n in campo.source_names}
     return next((c for c in columns if fold_name(c) in nomes), None)
+
+
+def _conferir_programa(lf: pl.LazyFrame, ds_type: str, label: str) -> None:
+    """Recusa o arquivo cuja ``SG_PROGRAMA`` é de outro programa que o do dataset.
+
+    Só vale para os datasets de ``_PROGRAMA_DO_DATASET`` e só quando o arquivo traz a
+    coluna (no layout de 2024 em diante); o valor vazio não conta.
+
+    Raises:
+        ValueError: O arquivo tem linhas de outro programa.
+    """
+    regra = _PROGRAMA_DO_DATASET.get(ds_type)
+    if regra is None:
+        return
+    programa, aceita = regra
+    campo = next(f for f in contrato(ds_type).fields if f.name == "sigla_programa")
+    nomes = {fold_name(n) for n in campo.source_names}
+    coluna = next(
+        (c for c in lf.collect_schema().names() if fold_name(c) in nomes), None
+    )
+    if coluna is None:
+        return
+    valores = (
+        lf.select(pl.col(coluna).str.strip_chars().str.to_uppercase().alias("valor"))
+        .filter(pl.col("valor").is_not_null() & (pl.col("valor") != ""))
+        .unique()
+        .collect()["valor"]
+        .to_list()
+    )
+    de_fora = sorted(v for v in valores if not aceita(v))
+    if de_fora:
+        raise ValueError(
+            f"a coluna {coluna} traz {', '.join(de_fora)}, e o dataset {ds_type} é só "
+            f"do programa {programa}: o arquivo parece ser de outro dataset "
+            "(bolsistas do ProEB e da UAB são datasets separados)"
+        )
 
 
 def _one_line(exc: BaseException, limit: int = 1500) -> str:
@@ -393,6 +440,7 @@ def _planejar(
     columns = lf.collect_schema().names()
     if lf.head(1).collect().height == 0:
         return None
+    _conferir_programa(lf, ds_type, label)
 
     year_col = _coluna_ano(columns, ds_type)
     declared = _declared_year(label, raw_file.name.split("@", 1)[0])

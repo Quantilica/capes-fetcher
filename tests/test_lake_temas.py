@@ -137,6 +137,75 @@ def test_bolsistas_eras_diferentes_no_mesmo_dataset(tmp_path: Path) -> None:
     assert dados["valor_pagamento"].to_list() == [Decimal("1100.00")] * 4
 
 
+def test_bolsistas_programa_uab_converte(tmp_path: Path) -> None:
+    h = BOLSISTAS_2024
+    linhas = [
+        ";".join(h),
+        _bolsista(h, 1, SG_PROGRAMA="UAB"),
+        _bolsista(h, 2, SG_PROGRAMA=" uab "),
+        _bolsista(h, 3, SG_PROGRAMA=""),
+    ]
+    _gravar(
+        tmp_path / "raw", "bolsistas-uab", "bolsistas-uab_2024@20251001.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert (res.converted, res.errors) == (1, [])
+
+
+def test_bolsistas_arquivo_do_proeb_com_nome_de_bolsistas_uab_e_recusado(
+    tmp_path: Path,
+) -> None:
+    """O CSV do ProEB que a fonte põe no pacote da UAB não vira dado da UAB."""
+    linhas = [";".join(BOLSISTAS_PROEB)] + [
+        _proeb(n, SG_PROGRAMA="PROFEXEMPLO") for n in (1, 2)
+    ]
+    _gravar(
+        tmp_path / "raw", "bolsistas-uab", "bolsistas-uab_2025@20261112.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    [erro] = res.errors
+    assert "SG_PROGRAMA" in erro and "PROFEXEMPLO" in erro
+    assert "bolsistas-uab" in erro and "outro dataset" in erro
+    assert _parquets(tmp_path / "lake", "bolsistas-uab") == []
+
+
+def test_bolsistas_arquivo_com_um_programa_de_fora_no_meio_e_recusado(
+    tmp_path: Path,
+) -> None:
+    h = BOLSISTAS_2024
+    linhas = [
+        ";".join(h),
+        _bolsista(h, 1, SG_PROGRAMA="UAB"),
+        _bolsista(h, 2, SG_PROGRAMA="PROFMAT"),
+    ]
+    _gravar(
+        tmp_path / "raw", "bolsistas-uab", "bolsistas-uab_2024@20251001.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0 and len(res.errors) == 1
+    assert "PROFMAT" in res.errors[0]
+
+
+def test_proeb_arquivo_da_uab_com_nome_de_proeb_e_recusado(tmp_path: Path) -> None:
+    linhas = [";".join(BOLSISTAS_PROEB), _proeb(1, SG_PROGRAMA="UAB")]
+    _gravar(
+        tmp_path / "raw", "bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv", linhas
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    [erro] = res.errors
+    assert "UAB" in erro and "bolsistas-proeb" in erro
+
+
 def test_bolsistas_arquivo_em_windows_1252(tmp_path: Path) -> None:
     h = BOLSISTAS_2017
     linhas = [
@@ -839,3 +908,61 @@ def test_licitacoes_valor_com_virgula_decimal_derruba_o_arquivo(tmp_path: Path) 
 
     assert res.converted == 0
     assert "valor_total" in res.errors[0]
+
+
+# --- colunas que toda edição traz ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("dataset", "arquivo"),
+    [
+        ("bolsistas-uab", "bolsistas-uab_2024@20251001.csv"),
+        ("bolsistas-proeb", "bolsistas-proeb_2025@20261012.csv"),
+        ("ofertas-uab", "ofertas-uab_2024@20251016.csv"),
+        ("contratos", "contratos_2023@20251007.csv"),
+        ("licitacoes", "licitacoes_2025@20261026.csv"),
+    ],
+)
+def test_arquivo_sem_as_colunas_de_todas_as_edicoes_falha_em_vez_de_omitir(
+    tmp_path: Path, dataset: str, arquivo: str
+) -> None:
+    """Um CSV com só duas colunas do contrato não vira Parquet com o resto em branco."""
+    from capes_fetcher.lake import contrato
+
+    campos = contrato(dataset).fields[:2]
+    header = [f.source_names[0] for f in campos]
+    linhas = [";".join(header), ";".join(["2024", "x"])]
+    _gravar(tmp_path / "raw", dataset, arquivo, linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    [erro] = res.errors
+    assert f"o contrato '{dataset}' exige as colunas" in erro
+    assert _parquets(tmp_path / "lake", dataset) == []
+
+
+def test_contratos_sem_a_moeda_converte_porque_ela_so_existe_em_2021_e_2022(
+    tmp_path: Path,
+) -> None:
+    from test_lake_tipado import CONTRATOS
+
+    linhas = [
+        ";".join(CONTRATOS),
+        _linha(
+            CONTRATOS,
+            NR_CNPJ="00.000.000/0001-00",
+            NM_EMPRESA="EMPRESA FICTICIA LTDA.",
+            NR_CONTRATO="01/2023",
+            AN_INICIO_VIGENCIA="2023",
+            AN_FIM_VIGENCIA="2024",
+            AN_CONTRATO="2023",
+            VL_CONTRATO="1000.00",
+            TP_CONTRATO="Administrativo",
+        ),
+    ]
+    _gravar(tmp_path / "raw", "contratos", "contratos_2023@20251007.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert (res.converted, res.errors) == (1, [])

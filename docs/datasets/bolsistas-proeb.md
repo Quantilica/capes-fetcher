@@ -109,6 +109,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/bolsistas-proeb.co
 
 ## Cuidados de uso
 
+- **Arquivo da UAB com nome de ProEB.** Se a coluna `SG_PROGRAMA` do arquivo trouxer `UAB`, a conversão o recusa com a causa: os dois conjuntos têm cabeçalhos parecidos e não se misturam no lake. Um arquivo sem uma coluna que o layout de 2025 traz também é recusado.
 - **É só 2025.** Não há dado do ProEB de 2023 e 2024 na fonte, e os arquivos de 2013 a 2022 do tema próprio do ProEB não são coletados (layout diferente: sem CPF e sem valor). Não compare este dataset com anos anteriores sem antes conferir o programa e o layout.
 - **O arquivo mora no pacote da UAB.** Quem procurar o ProEB no tema do ProEB do portal não o encontra; e o arquivo não é da UAB, mesmo estando no pacote dela.
 - **O CPF mascarado não identifica a pessoa.** O formato `***.999.999-**` guarda só os seis dígitos do meio; 9 dos 4.542 CPFs mascarados aparecem com mais de um nome. Para contar bolsistas, combine `cpf_bolsista` e `nome_bolsista`; nenhum dos dois sozinho é identificador.

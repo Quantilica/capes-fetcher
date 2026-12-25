@@ -24,6 +24,7 @@ descricao = "Ano de referência, com quatro dígitos; é o ano do pagamento da b
 [[coluna]]
 nome = "mes"
 nome_na_fonte = ["ME_REFERENCIA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "mês (1 a 12)"
 chave_cruzamento = true
@@ -32,6 +33,7 @@ descricao = "Mês de referência (do pagamento, como em `ano`), de 1 a 12. A fon
 [[coluna]]
 nome = "nome_bolsista"
 nome_na_fonte = ["NM_BOLSISTA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome completo do bolsista (pessoa física), em maiúsculas, como a fonte publica."
@@ -39,6 +41,7 @@ descricao = "Nome completo do bolsista (pessoa física), em maiúsculas, como a 
 [[coluna]]
 nome = "cpf_bolsista"
 nome_na_fonte = ["CPF_BOLSISTA", "NR_CPF_BOLSISTA", "NR_DOCUMENTO_BOLSISTA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "CPF do bolsista, parcialmente mascarado pela fonte (formato ***.999.999-**: só os seis dígitos do meio). O cabeçalho muda por era: CPF_BOLSISTA (2013 a 2020 e 2023), NR_CPF_BOLSISTA (2021 e 2022) e NR_DOCUMENTO_BOLSISTA (2024 em diante). O valor é mantido como veio."
@@ -46,6 +49,7 @@ descricao = "CPF do bolsista, parcialmente mascarado pela fonte (formato ***.999
 [[coluna]]
 nome = "nome_ies"
 nome_na_fonte = ["NM_ENTIDADE_ENSINO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome da instituição de ensino superior (IES) a que o bolsista está vinculado."
@@ -116,6 +120,7 @@ descricao = "Mês de fim (previsto) da vinculação do bolsista, de 1 a 12. Só 
 [[coluna]]
 nome = "sigla_diretoria"
 nome_na_fonte = ["SG_DIRETORIA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla da diretoria da CAPES responsável pelo programa; nos arquivos conferidos vale sempre DED (Diretoria de Educação a Distância, segundo o metadado oficial)."
@@ -123,6 +128,7 @@ descricao = "Sigla da diretoria da CAPES responsável pelo programa; nos arquivo
 [[coluna]]
 nome = "sigla_sistema_origem"
 nome_na_fonte = ["SG_SISTEMA_ORIGEM"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla do sistema de onde o registro vem; nos arquivos conferidos vale sempre SGB (Sistema de Gestão de Bolsas, deduzido: o metadado oficial não expande a sigla)."
@@ -130,6 +136,7 @@ descricao = "Sigla do sistema de onde o registro vem; nos arquivos conferidos va
 [[coluna]]
 nome = "codigo_modalidade_sgb"
 nome_na_fonte = ["CD_MODALIDADE_SGB"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Código da modalidade de pagamento no Sistema de Gestão de Bolsas. O código muda de significado entre as eras (o mesmo texto de modalidade tem códigos diferentes em 2013 a 2016, 2017 a 2020 e 2021 em diante); use `modalidade_pagamento` para o nome. Guardado como texto, como os demais códigos."
@@ -137,6 +144,7 @@ descricao = "Código da modalidade de pagamento no Sistema de Gestão de Bolsas.
 [[coluna]]
 nome = "modalidade_pagamento"
 nome_na_fonte = ["DS_MODALIDADE_PAGAMENTO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Descrição da modalidade de pagamento da bolsa (por exemplo, TUTOR A DISTÂNCIA, PROFESSOR FORMADOR I, COORDENADORIA DE POLO). A lista de modalidades muda entre as eras: TUTOR (2013 a 2016) se divide em TUTOR A DISTÂNCIA e TUTOR PRESENCIAL (2017 em diante), e há variantes com e sem algarismo romano (PROFESSOR FORMADOR e PROFESSOR FORMADOR I)."
@@ -144,6 +152,7 @@ descricao = "Descrição da modalidade de pagamento da bolsa (por exemplo, TUTOR
 [[coluna]]
 nome = "moeda"
 nome_na_fonte = ["CD_MOEDA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Símbolo da moeda do valor pago; nos arquivos conferidos vale sempre R$ (reais)."
@@ -151,6 +160,7 @@ descricao = "Símbolo da moeda do valor pago; nos arquivos conferidos vale sempr
 [[coluna]]
 nome = "valor_pagamento"
 nome_na_fonte = ["VL_BOLSISTA_PAGAMENTO"]
+obrigatoria = true
 tipo = "decimal(18,2)"
 separador_decimal = "."
 unidade = "R$"

@@ -25,6 +25,7 @@ descricao = "Ano de referência, com quatro dígitos; é o ano do pagamento da b
 [[coluna]]
 nome = "mes"
 nome_na_fonte = ["ME_REFERENCIA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "mês (1 a 12)"
 chave_cruzamento = true
@@ -33,6 +34,7 @@ descricao = "Mês de referência (do pagamento, como em `ano`), de 1 a 12. A fon
 [[coluna]]
 nome = "sigla_programa"
 nome_na_fonte = ["SG_PROGRAMA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla do mestrado profissional em rede nacional a que a bolsa se vincula (PROFMAT, PROFLETRAS, PROFHISTORIA, PROFBIO, PROFISICA, PROFQUI, PROFGEO, PROFEI, PROFARTES, PROFSOCIO, PROF-FILO, PROEF e PROFCIAMB no arquivo conferido de 2025)."
@@ -40,6 +42,7 @@ descricao = "Sigla do mestrado profissional em rede nacional a que a bolsa se vi
 [[coluna]]
 nome = "nome_ies"
 nome_na_fonte = ["NM_ENTIDADE_ENSINO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome da instituição de ensino superior (IES) a que o bolsista está vinculado."
@@ -47,6 +50,7 @@ descricao = "Nome da instituição de ensino superior (IES) a que o bolsista est
 [[coluna]]
 nome = "sigla_ies"
 nome_na_fonte = ["SG_ENTIDADE_ENSINO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Sigla da instituição de ensino superior; pode trazer o campus (por exemplo, UFPB-JOÃO PESSOA)."
@@ -54,6 +58,7 @@ descricao = "Sigla da instituição de ensino superior; pode trazer o campus (po
 [[coluna]]
 nome = "nome_bolsista"
 nome_na_fonte = ["NM_BOLSISTA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome completo do bolsista (pessoa física), em maiúsculas, como a fonte publica."
@@ -61,6 +66,7 @@ descricao = "Nome completo do bolsista (pessoa física), em maiúsculas, como a 
 [[coluna]]
 nome = "cpf_bolsista"
 nome_na_fonte = ["NR_DOCUMENTO_BOLSISTA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "CPF do bolsista, parcialmente mascarado pela fonte (formato ***.999.999-**: só os seis dígitos do meio). O valor é mantido como veio."
@@ -68,6 +74,7 @@ descricao = "CPF do bolsista, parcialmente mascarado pela fonte (formato ***.999
 [[coluna]]
 nome = "nome_nivel"
 nome_na_fonte = ["NM_NIVEL"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nível do curso a que a bolsa se vincula; vale sempre MESTRADO PROFISSIONAL no arquivo conferido."
@@ -75,6 +82,7 @@ descricao = "Nível do curso a que a bolsa se vincula; vale sempre MESTRADO PROF
 [[coluna]]
 nome = "ano_inicio_bolsa"
 nome_na_fonte = ["AN_INICIO_BOLSA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "ano"
 descricao = "Ano de início da vinculação do bolsista, segundo o metadado do pacote (Ano de Início da Vinculação do Bolsista). Pode ser anterior ao ano de referência (vínculos que seguem pagos)."
@@ -82,6 +90,7 @@ descricao = "Ano de início da vinculação do bolsista, segundo o metadado do p
 [[coluna]]
 nome = "mes_inicio_bolsa"
 nome_na_fonte = ["ME_INICIO_BOLSA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "mês (1 a 12)"
 descricao = "Mês de início da vinculação do bolsista, de 1 a 12."
@@ -89,6 +98,7 @@ descricao = "Mês de início da vinculação do bolsista, de 1 a 12."
 [[coluna]]
 nome = "ano_fim_bolsa"
 nome_na_fonte = ["AN_FIM_BOLSA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "ano"
 descricao = "Ano de fim da vinculação do bolsista, segundo o metadado do pacote; os valores conferidos vão de 2025 a 2027, então é o fim previsto, e pode ser posterior ao ano de referência."
@@ -96,6 +106,7 @@ descricao = "Ano de fim da vinculação do bolsista, segundo o metadado do pacot
 [[coluna]]
 nome = "mes_fim_bolsa"
 nome_na_fonte = ["ME_FIM_BOLSA"]
+obrigatoria = true
 tipo = "int32"
 unidade = "mês (1 a 12)"
 descricao = "Mês de fim (previsto) da vinculação do bolsista, de 1 a 12."
@@ -103,6 +114,7 @@ descricao = "Mês de fim (previsto) da vinculação do bolsista, de 1 a 12."
 [[coluna]]
 nome = "valor_pagamento"
 nome_na_fonte = ["VL_BOLSISTA_PAGAMENTO"]
+obrigatoria = true
 tipo = "decimal(18,2)"
 separador_decimal = "."
 unidade = "R$"

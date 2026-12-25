@@ -16,6 +16,7 @@ colunas_extras = "erro"
 [[coluna]]
 nome = "ano_contrato"
 nome_na_fonte = ["AN_CONTRATO"]
+obrigatoria = true
 tipo = "int32"
 unidade = "ano"
 chave_cruzamento = true
@@ -24,6 +25,7 @@ descricao = "Ano de registro do contrato ou do termo aditivo no sistema de contr
 [[coluna]]
 nome = "numero_contrato"
 nome_na_fonte = ["NR_CONTRATO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 chave_cruzamento = true
@@ -32,6 +34,7 @@ descricao = "Número do contrato na CAPES, no formato NN/AAAA ou NNNNN/AAAA. Seg
 [[coluna]]
 nome = "cnpj_empresa"
 nome_na_fonte = ["NR_CNPJ"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "CNPJ da empresa contratada, no formato 99.999.999/9999-99. Não é só CNPJ: para fornecedor estrangeiro a fonte grava o texto Instituição estrangeira (2021 e 2022) ou um código de duas letras e sete dígitos, como EX9999999 (2023 em diante; padrão deduzido, sem definição na fonte); há CNPJ truncado (00.000.00) e com espaço no meio. Mantido como veio."
@@ -39,6 +42,7 @@ descricao = "CNPJ da empresa contratada, no formato 99.999.999/9999-99. Não é 
 [[coluna]]
 nome = "nome_empresa"
 nome_na_fonte = ["NM_EMPRESA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Nome da empresa com a qual o contrato foi firmado. De 2023 em diante muitos nomes vêm cortados (29 caracteres em 29 das 105 linhas do arquivo de 2023 e em 21 das 44 de 2025). O metadado oficial diz que são sempre empresas brasileiras, mas os arquivos trazem também editoras e bases estrangeiras (Portal de Periódicos) e empresários individuais com nome de pessoa (de 2023 em diante)."
@@ -46,6 +50,7 @@ descricao = "Nome da empresa com a qual o contrato foi firmado. De 2023 em diant
 [[coluna]]
 nome = "inicio_vigencia"
 nome_na_fonte = ["AN_INICIO_VIGENCIA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Início da vigência do contrato, em texto, como a fonte publica. O nome da coluna diz ano (AN_), mas o conteúdo muda por edição: data DDMMMAAAA em inglês (01JAN2013) em 2013 a 2016; data com dia e mês em ordem que varia de linha para linha (D/M/AAAA e M/D/AAAA, com e sem zero à esquerda, às vezes com espaço antes) em 2017 a 2022; só o ano (AAAA) de 2023 em diante. Não é convertido para data porque o dia e o mês não se distinguem com segurança (veja a página do dataset)."
@@ -53,6 +58,7 @@ descricao = "Início da vigência do contrato, em texto, como a fonte publica. O
 [[coluna]]
 nome = "fim_vigencia"
 nome_na_fonte = ["AN_FIM_VIGENCIA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Fim da vigência do contrato, em texto, como a fonte publica, nas mesmas formas de `inicio_vigencia` (data DD/MM/AAAA em 2013 a 2016, com dois valores vazios; D/M ou M/D em 2017 a 2022; AAAA em 2023 e 2024) e, em 2025 e 2026, também um texto livre (Indeterminado) quando não há data de fim."
@@ -67,6 +73,7 @@ descricao = "Código da moeda do contrato (BRL ou USD). Só existe na edição d
 [[coluna]]
 nome = "valor_contrato"
 nome_na_fonte = ["VL_CONTRATO"]
+obrigatoria = true
 tipo = "decimal(18,2)"
 remover_prefixo = ["R$", "$"]
 unidade = "R$ (ou a moeda de `moeda`)"
@@ -75,6 +82,7 @@ descricao = "Valor máximo do contrato, estimativa do máximo que pode ser gasto
 [[coluna]]
 nome = "tipo_contrato"
 nome_na_fonte = ["TP_CONTRATO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Tipo do contrato, com significado que muda por edição: CONTRATO ou TERMO ADITIVO (2013 a 2016, como diz o metadado oficial); categoria do objeto (Serviços, TIC, Compras, Mão de obra exclusiva, Portal de Periódicos da CAPES...) em 2017 a 2022; Administrativo (com a grafia Admnistrativo em parte das linhas) de 2023 em diante. O metadado oficial de 2017 a 2020 ainda descreve a versão antiga (contrato ou termo aditivo)."

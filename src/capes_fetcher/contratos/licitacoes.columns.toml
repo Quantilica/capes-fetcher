@@ -14,6 +14,7 @@ colunas_extras = "erro"
 [[coluna]]
 nome = "publicacao_texto"
 nome_na_fonte = ["DT_PUBLICACAO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 chave_cruzamento = true
@@ -22,6 +23,7 @@ descricao = "Data de publicação da contratação, em texto, como a fonte publi
 [[coluna]]
 nome = "codigo_contratacao_pncp"
 nome_na_fonte = ["ID_CONTRATACAO_PNCP"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 sentinelas = ["-"]
@@ -31,6 +33,7 @@ descricao = "Identificador da contratação no Portal Nacional de Contratações
 [[coluna]]
 nome = "sistema_origem_informacao"
 nome_na_fonte = ["ST_INFORMACAO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 sentinelas = ["-"]
@@ -39,6 +42,7 @@ descricao = "Sistema de origem da informação, segundo o metadado oficial (Sist
 [[coluna]]
 nome = "orgao_contratacao"
 nome_na_fonte = ["OG_CONTRATACAO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Órgão responsável pela contratação; nos arquivos conferidos vale sempre CAPES."
@@ -46,6 +50,7 @@ descricao = "Órgão responsável pela contratação; nos arquivos conferidos va
 [[coluna]]
 nome = "codigo_uasg"
 nome_na_fonte = ["UG"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Código da Unidade Administrativa de Serviços Gerais (UASG) da contratação, com 6 dígitos (nos arquivos conferidos, 154003 e 154004), guardado como texto. O cabeçalho da fonte é UG; o metadado oficial a chama de UASG."
@@ -53,6 +58,7 @@ descricao = "Código da Unidade Administrativa de Serviços Gerais (UASG) da con
 [[coluna]]
 nome = "modalidade_licitacao"
 nome_na_fonte = ["MD_LICITACAO"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Modalidade da licitação ou forma de contratação (Pregao Eletronico, Dispensa de Licitacao, Inexigibilidade de Licitacao, Adesao a Ata), sem acentos, como a fonte publica."
@@ -60,6 +66,7 @@ descricao = "Modalidade da licitação ou forma de contratação (Pregao Eletron
 [[coluna]]
 nome = "valor_estimado"
 nome_na_fonte = ["VL_ESTIMADO"]
+obrigatoria = true
 tipo = "decimal(18,2)"
 separador_decimal = "."
 unidade = "R$"
@@ -68,6 +75,7 @@ descricao = "Valor total estimado da contratação, em reais (o metadado oficial
 [[coluna]]
 nome = "valor_total"
 nome_na_fonte = ["VL_TOTAL"]
+obrigatoria = true
 tipo = "decimal(18,2)"
 separador_decimal = "."
 unidade = "R$"
@@ -76,6 +84,7 @@ descricao = "Valor total homologado na licitação, em reais (o metadado oficial
 [[coluna]]
 nome = "status_compra"
 nome_na_fonte = ["ST_COMPRA"]
+obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
 descricao = "Situação da compra; nos arquivos conferidos vale sempre Homologado."
