@@ -55,7 +55,14 @@ from capes_fetcher import __version__
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "capes"
-DATASETS = ["teses", "programas", "cursos", "bolsistas-uab", "contratos"]
+DATASETS = [
+    "teses",
+    "programas",
+    "cursos",
+    "bolsistas-uab",
+    "contratos",
+    "licitacoes",
+]
 
 CONTRACTS_PACKAGE = "capes_fetcher"
 CONTRACTS_DIR = "contratos"
@@ -70,6 +77,8 @@ COLUNA_ANO = {
     "cursos": ANO_BASE,
     "bolsistas-uab": "ano",
     "contratos": "ano_contrato",
+    # a data de publicacao e texto: o ano e o numero de quatro digitos dela
+    "licitacoes": "publicacao_texto",
 }
 
 

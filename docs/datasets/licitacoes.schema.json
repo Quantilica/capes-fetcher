@@ -1,0 +1,83 @@
+{
+  "fonte": "capes",
+  "dataset": "licitacoes",
+  "gerado_em": "2026-12-25T14:33:17+00:00",
+  "particoes": [
+    "ano"
+  ],
+  "colunas": [
+    {
+      "nome": "publicacao_texto",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "codigo_contratacao_pncp",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "sistema_origem_informacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "orgao_contratacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "codigo_uasg",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "modalidade_licitacao",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "valor_estimado",
+      "tipos": [
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "valor_total",
+      "tipos": [
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "status_compra",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2023",
+      "periodo_fim": "2025"
+    }
+  ],
+  "arquivos": 3
+}

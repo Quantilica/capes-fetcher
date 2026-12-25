@@ -9,6 +9,7 @@ O `capes-fetcher` coleta dados abertos da Coordenação de Aperfeiçoamento de P
 | `cursos` | Cursos (mestrado, doutorado e variantes profissionais) dos programas, por ano-base | Pacotes "Cursos da Pós-Graduação Stricto Sensu" | 2013 a 2024 (veja os cuidados de uso) | [cursos](datasets/cursos.md) |
 | `bolsistas-uab` | Pagamentos de bolsas aos bolsistas da Universidade Aberta do Brasil (UAB), por mês de referência | Pacotes "Bolsistas da Universidade Aberta do Brasil (UAB)" | 2013 a 2024 (sem 2025: veja a página) | [bolsistas-uab](datasets/bolsistas-uab.md) |
 | `contratos` | Contratos administrativos da CAPES com empresas (e termos aditivos, em 2013 a 2016): empresa, número, vigência e valor máximo | Pacotes "Contratos realizados pela CAPES" | 2010 a 2025 (por ano de registro do contrato) | [contratos](datasets/contratos.md) |
+| `licitacoes` | Licitações, dispensas e inexigibilidades da CAPES: data de publicação, modalidade, identificador no PNCP e valores estimado e homologado | Pacote "Licitações da CAPES" | 2023 a 2025 | [licitacoes](datasets/licitacoes.md) |
 
 ## Como a CAPES publica
 

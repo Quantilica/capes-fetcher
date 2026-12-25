@@ -1,0 +1,81 @@
+# Contrato de colunas do dataset capes/licitacoes.
+# Lido por capes_fetcher.lake.contrato(); descreve o CSV de licitações e contratações
+# da CAPES (ponto e vírgula, UTF-8) e o Parquet tipado que o conversor grava,
+# particionado por ano (o ano da data de publicação).
+#
+# Um só layout (9 colunas) nas duas edições publicadas. A data de publicação muda de
+# forma entre as edições e, na de 2025 e 2026, entre as linhas; por isso fica em texto.
+
+[dataset]
+id = "licitacoes"
+contract_version = 1
+colunas_extras = "erro"
+
+[[coluna]]
+nome = "publicacao_texto"
+nome_na_fonte = ["DT_PUBLICACAO"]
+tipo = "string"
+limpeza = "aparar"
+chave_cruzamento = true
+descricao = "Data de publicação da contratação, em texto, como a fonte publica (por isso o nome não começa por data_, que no lake é reservado a colunas do tipo data). A edição de 2023 e 2024 usa DD/MM/AAAA; a de 2025 e 2026 mistura DD/MM/AAAA (com um espaço antes) e M/D/AAAA (sem zero à esquerda), e o dia e o mês das linhas com os dois valores até 12 não se distinguem com segurança. Por isso não é convertido para data; o ano (quatro dígitos) é sempre o mesmo nas duas leituras e é a origem da partição `ano` do lake."
+
+[[coluna]]
+nome = "codigo_contratacao_pncp"
+nome_na_fonte = ["ID_CONTRATACAO_PNCP"]
+tipo = "string"
+limpeza = "aparar"
+sentinelas = ["-"]
+chave_cruzamento = true
+descricao = "Identificador da contratação no Portal Nacional de Contratações Públicas (PNCP), no formato CNPJ-1-sequencial/ano (14 dígitos, hífen, 1, hífen, sequencial e ano). A fonte usa - quando a contratação não tem registro no PNCP (vira nulo), e nas linhas do SIASGnet de 2023 e 2024 traz um número sem hífens (13 ou 14 dígitos, barra e sequencial); mantido como veio."
+
+[[coluna]]
+nome = "sistema_origem_informacao"
+nome_na_fonte = ["ST_INFORMACAO"]
+tipo = "string"
+limpeza = "aparar"
+sentinelas = ["-"]
+descricao = "Sistema de origem da informação, segundo o metadado oficial (Sistema de origem da informação): PNCP ou SIASGnet; a fonte usa - quando não há, e vira nulo."
+
+[[coluna]]
+nome = "orgao_contratacao"
+nome_na_fonte = ["OG_CONTRATACAO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Órgão responsável pela contratação; nos arquivos conferidos vale sempre CAPES."
+
+[[coluna]]
+nome = "codigo_uasg"
+nome_na_fonte = ["UG"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Código da Unidade Administrativa de Serviços Gerais (UASG) da contratação, com 6 dígitos (nos arquivos conferidos, 154003 e 154004), guardado como texto. O cabeçalho da fonte é UG; o metadado oficial a chama de UASG."
+
+[[coluna]]
+nome = "modalidade_licitacao"
+nome_na_fonte = ["MD_LICITACAO"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Modalidade da licitação ou forma de contratação (Pregao Eletronico, Dispensa de Licitacao, Inexigibilidade de Licitacao, Adesao a Ata), sem acentos, como a fonte publica."
+
+[[coluna]]
+nome = "valor_estimado"
+nome_na_fonte = ["VL_ESTIMADO"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor total estimado da contratação, em reais (o metadado oficial não diz a moeda; as duas edições trazem valores em reais, deduzido do órgão e da ordem de grandeza)."
+
+[[coluna]]
+nome = "valor_total"
+nome_na_fonte = ["VL_TOTAL"]
+tipo = "decimal(18,2)"
+separador_decimal = "."
+unidade = "R$"
+descricao = "Valor total homologado na licitação, em reais (o metadado oficial não diz a moeda; deduzido como em `valor_estimado`)."
+
+[[coluna]]
+nome = "status_compra"
+nome_na_fonte = ["ST_COMPRA"]
+tipo = "string"
+limpeza = "aparar"
+descricao = "Situação da compra; nos arquivos conferidos vale sempre Homologado."

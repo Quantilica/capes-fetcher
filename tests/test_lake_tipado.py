@@ -645,6 +645,65 @@ CASES = (
         },
         nulls=("moeda",),
     ),
+    Case(
+        key="licitacoes_2023",
+        dataset_id="licitacoes",
+        file_name="licitacoes_2023@20251007.csv",
+        header=LICITACOES,
+        values={
+            "DT_PUBLICACAO": "25/01/2023",
+            "ID_CONTRATACAO_PNCP": "00000000000000-1-000001/2023",
+            "ST_INFORMACAO": "PNCP",
+            "OG_CONTRATACAO": "CAPES",
+            "UG": "154003",
+            "MD_LICITACAO": "Pregao Eletronico",
+            "VL_ESTIMADO": "1234.50",
+            "VL_TOTAL": "1200.00",
+            "ST_COMPRA": "Homologado",
+        },
+        schema={
+            "publicacao_texto": "string",
+            "codigo_uasg": "string",
+            "valor_estimado": "decimal128(18, 2)",
+            "valor_total": "decimal128(18, 2)",
+        },
+        first_row={
+            "publicacao_texto": "25/01/2023",
+            "codigo_contratacao_pncp": "00000000000000-1-000001/2023",
+            "sistema_origem_informacao": "PNCP",
+            "codigo_uasg": "154003",
+            "modalidade_licitacao": "Pregao Eletronico",
+            "valor_estimado": Decimal("1234.50"),
+            "valor_total": Decimal("1200.00"),
+        },
+        nulls=(),
+    ),
+    Case(
+        key="licitacoes_2025",
+        dataset_id="licitacoes",
+        file_name="licitacoes_2025@20261026.csv",
+        header=LICITACOES,
+        values={
+            "DT_PUBLICACAO": " 05/04/2025",  # com espaço antes, como na fonte
+            "ID_CONTRATACAO_PNCP": "-",  # sem registro no PNCP: nulo
+            "ST_INFORMACAO": "-",
+            "OG_CONTRATACAO": "CAPES",
+            "UG": "154004",
+            "MD_LICITACAO": "Dispensa de Licitacao",
+            "VL_ESTIMADO": "10.00",
+            "VL_TOTAL": "9.99",
+            "ST_COMPRA": "Homologado",
+        },
+        schema={"codigo_contratacao_pncp": "string"},
+        first_row={
+            "publicacao_texto": "05/04/2025",
+            "codigo_contratacao_pncp": None,
+            "sistema_origem_informacao": None,
+            "codigo_uasg": "154004",
+            "valor_total": Decimal("9.99"),
+        },
+        nulls=(),
+    ),
 )
 CASE_IDS = [c.key for c in CASES]
 
@@ -695,7 +754,7 @@ def _nomes_do_cabecalho(dataset_id: str, header: list[str]) -> list[str]:
 
 def test_cases_cover_every_dataset_and_era() -> None:
     assert {c.dataset_id for c in CASES} == set(DATASETS)
-    assert len(CASES) == 6 + 4 + 5
+    assert len(CASES) == 6 + 4 + 5 + 2
 
 
 @pytest.mark.parametrize("dataset_id", DATASETS)

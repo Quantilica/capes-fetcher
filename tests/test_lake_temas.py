@@ -359,3 +359,112 @@ def test_contratos_arquivo_em_windows_1252_com_cnpj_estrangeiro(
     dados = _ler(tmp_path / "lake", "contratos")
     assert dados["cnpj_empresa"].to_list()[0] == "Instituição estrangeira"
     assert dados["tipo_contrato"].to_list()[1] == "Mão de Obra"
+
+
+# --- licitações -----------------------------------------------------------------------
+
+LICITACOES_H = [
+    "DT_PUBLICACAO",
+    "ID_CONTRATACAO_PNCP",
+    "ST_INFORMACAO",
+    "OG_CONTRATACAO",
+    "UG",
+    "MD_LICITACAO",
+    "VL_ESTIMADO",
+    "VL_TOTAL",
+    "ST_COMPRA",
+]
+
+
+def _licitacao(data: str, **over: str) -> str:
+    base = {
+        "DT_PUBLICACAO": data,
+        "ID_CONTRATACAO_PNCP": "00000000000000-1-000001/2025",
+        "ST_INFORMACAO": "PNCP",
+        "OG_CONTRATACAO": "CAPES",
+        "UG": "154003",
+        "MD_LICITACAO": "Pregao Eletronico",
+        "VL_ESTIMADO": "100.00",
+        "VL_TOTAL": "90.00",
+        "ST_COMPRA": "Homologado",
+        **over,
+    }
+    return _linha(LICITACOES_H, **base)
+
+
+def test_licitacoes_virada_de_ano_pelo_ano_da_data_em_qualquer_forma(
+    tmp_path: Path,
+) -> None:
+    """O ano é o número de quatro dígitos da data, seja DD/MM/AAAA, M/D/AAAA ou com
+    espaço antes: uma edição que atravessa o fim do ano grava uma partição por ano."""
+    linhas = [
+        ";".join(LICITACOES_H),
+        _licitacao("31/12/2024"),
+        _licitacao(" 02/01/2025"),
+        _licitacao("1/13/2025"),
+    ]
+    _gravar(tmp_path / "raw", "licitacoes", "licitacoes_2023@20251007.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    base = tmp_path / "lake" / SOURCE_ID / "licitacoes"
+    assert sorted(p.name for p in base.glob("ano=*")) == ["ano=2024", "ano=2025"]
+    dados = _ler(tmp_path / "lake", "licitacoes").sort("publicacao_texto")
+    assert sorted(dados["publicacao_texto"].to_list()) == [
+        "02/01/2025",
+        "1/13/2025",
+        "31/12/2024",
+    ]
+    assert check_dataset(base) == []
+
+
+def test_licitacoes_duas_edicoes_com_formas_de_data_diferentes(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    _gravar(
+        raw,
+        "licitacoes",
+        "licitacoes_2023@20251007.csv",
+        [";".join(LICITACOES_H), _licitacao("25/01/2023"), _licitacao("07/02/2024")],
+    )
+    _gravar(
+        raw,
+        "licitacoes",
+        "licitacoes_2025@20261026.csv",
+        [";".join(LICITACOES_H), _licitacao(" 05/04/2025"), _licitacao("5/30/2025")],
+    )
+
+    res = converter.convert(raw, tmp_path / "lake")
+
+    assert (res.converted, res.skipped, res.errors) == (3, 0, [])
+    base = tmp_path / "lake" / SOURCE_ID / "licitacoes"
+    anos = sorted(p.name for p in base.glob("ano=*"))
+    assert anos == ["ano=2023", "ano=2024", "ano=2025"]
+
+
+def test_licitacoes_arquivo_sem_ano_na_data_vai_para_a_quarentena(
+    tmp_path: Path,
+) -> None:
+    linhas = [";".join(LICITACOES_H), _licitacao("25/01/2023"), _licitacao("")]
+    _gravar(tmp_path / "raw", "licitacoes", "licitacoes_2023@20251007.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    base = tmp_path / "lake" / SOURCE_ID / "licitacoes"
+    assert sorted(p.name for p in base.glob("ano=*")) == [
+        "ano=2023",
+        "ano=__HIVE_DEFAULT_PARTITION__",
+    ]
+
+
+def test_licitacoes_valor_com_virgula_decimal_derruba_o_arquivo(tmp_path: Path) -> None:
+    """A fonte grava ponto decimal; vírgula numa coluna declarada com ponto é erro,
+    não um número lido ao contrário."""
+    linhas = [";".join(LICITACOES_H), _licitacao("25/01/2023", VL_TOTAL="1.234,56")]
+    _gravar(tmp_path / "raw", "licitacoes", "licitacoes_2023@20251007.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "valor_total" in res.errors[0]
