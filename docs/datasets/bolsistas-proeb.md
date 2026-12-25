@@ -27,7 +27,7 @@ dataset:
   eras:
     - {desde: "2025-01", mudanca: "Único layout conferido (13 colunas): sigla do programa, instituição, bolsista, CPF mascarado, nível, mês de referência, início e fim da vinculação e valor. Os arquivos do ProEB de 2013 a 2022, do tema próprio do ProEB no portal, têm outro layout (sem CPF e sem valor, com sigla do nível e UF) e não são coletados"}
   revisado_em: 2026-12-25
-  versao_fetcher: 0.6.4
+  versao_fetcher: 0.7.0
 ---
 
 # Bolsistas do ProEB (mestrados profissionais em rede nacional)
@@ -59,7 +59,7 @@ Registro dos pagamentos de bolsas do ProEB, o conjunto de mestrados profissionai
 | Dados pessoais | `nome_bolsista` (nome); `cpf_bolsista` (CPF do bolsista, parcialmente mascarado pela fonte (***.999.999-**)) |
 | Eras | 2025-01: Único layout conferido (13 colunas): sigla do programa, instituição, bolsista, CPF mascarado, nível, mês de referência, início e fim da vinculação e valor. Os arquivos do ProEB de 2013 a 2022, do tema próprio do ProEB no portal, têm outro layout (sem CPF e sem valor, com sigla do nível e UF) e não são coletados |
 | Revisado em | 2026-12-25 |
-| Versão do fetcher | 0.6.4 |
+| Versão do fetcher | 0.7.0 |
 
 ## Origem e coleta
 

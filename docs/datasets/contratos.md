@@ -26,7 +26,7 @@ dataset:
     - {desde: "2023-01", mudanca: "Edição 2023 a 2024 (8 colunas, sem moeda): início e fim da vigência só com o ano (AAAA); fornecedor estrangeiro com código EX seguido de sete caracteres (quase sempre dígitos) no lugar do CNPJ; valor sempre em reais; nome da empresa cortado em parte das linhas; TP_CONTRATO vira Administrativo (e Admnistrativo)"}
     - {desde: "2025-01", mudanca: "Edição 2025 a 2026 (8 colunas), em UTF-8: valor no formato R$ 1.234,56 e R$ 1,234.56 misturados; o fim da vigência pode ser o texto Indeterminado"}
   revisado_em: 2026-12-25
-  versao_fetcher: 0.6.4
+  versao_fetcher: 0.7.0
 ---
 
 # Contratos realizados pela CAPES
@@ -58,7 +58,7 @@ Lista dos contratos administrativos que a CAPES firmou com empresas para fornece
 | Dados pessoais | `nome_empresa` (nome da empresa contratada; pode ser nome de pessoa física (empresário individual)); `cnpj_empresa` (CNPJ da contratada; o de empresário individual está ligado a uma pessoa física) |
 | Eras | 2013-01: Edição 2013 a 2016 (8 colunas): cada linha é um contrato ou um termo aditivo (TP_CONTRATO); início da vigência em DDMMMAAAA em inglês (01JAN2013), fim em DD/MM/AAAA; valor no formato $1,234.56; 2017-01: Edição 2017 a 2020 (8 colunas): TP_CONTRATO passa a ser a categoria do objeto (Serviços, TIC, Compras, Mão de obra exclusiva); datas de vigência em D/M/AAAA e M/D/AAAA misturados, sem zero à esquerda; valor em $1,234.56; 2021-01: Edição 2021 a 2022 (9 colunas): acrescenta CD_MOEDA (BRL ou USD); o valor vem como número simples; contratos do Portal de Periódicos em USD, com o texto Instituição estrangeira no lugar do CNPJ; 2023-01: Edição 2023 a 2024 (8 colunas, sem moeda): início e fim da vigência só com o ano (AAAA); fornecedor estrangeiro com código EX seguido de sete caracteres (quase sempre dígitos) no lugar do CNPJ; valor sempre em reais; nome da empresa cortado em parte das linhas; TP_CONTRATO vira Administrativo (e Admnistrativo); 2025-01: Edição 2025 a 2026 (8 colunas), em UTF-8: valor no formato R$ 1.234,56 e R$ 1,234.56 misturados; o fim da vigência pode ser o texto Indeterminado |
 | Revisado em | 2026-12-25 |
-| Versão do fetcher | 0.6.4 |
+| Versão do fetcher | 0.7.0 |
 
 ## Origem e coleta
 

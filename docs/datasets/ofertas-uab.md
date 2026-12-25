@@ -38,7 +38,7 @@ dataset:
     - {desde: "2021-01", mudanca: "Layout C (26 colunas): as mesmas colunas do layout B, com o separador ponto e vírgula"}
     - {desde: "2024-01", mudanca: "Layout D (33 colunas): acrescenta endereço, bairro, telefone e e-mail do polo; QT_CADASTRADOS e QT_CURSANDO deixam de existir e entram QT_INGRESSANTES, QT_MATRICULADOS e QT_NAO_MATRICULADO_SEMESTRE; as contagens de formados, trancados e retidos no TCC passam ao plural nos cabeçalhos; a marca de formação de professores passa a S e N"}
   revisado_em: 2026-12-25
-  versao_fetcher: 0.6.4
+  versao_fetcher: 0.7.0
 ---
 
 # Ofertas de cursos do Programa Universidade Aberta do Brasil (UAB)
@@ -70,7 +70,7 @@ Cada linha é a oferta de um curso de educação a distância do programa Univer
 | Dados pessoais | `email_polo` (e-mail de contato do polo (parte dos endereços é de provedores gratuitos e pode ser de uma pessoa)); `telefone_polo` (telefone de contato do polo (pode ser de uma pessoa)) |
 | Eras | 2013-01: Layout A (23 colunas, separador vírgula): só o nome da instituição, sem a sigla; sem a marca de formação de professores e sem as matrículas canceladas; contagens de cadastrados, em curso, desvinculados, falecidos, formados, trancados, desistentes, retidos no TCC, transferidos e não concluintes; 2017-01: Layout B (26 colunas, vírgula): acrescenta SG_INSTITUICAO_ENSINO, ST_FORMACAO_PROFESSORES (SIM e NÃO) e QT_MATRICULA_CANCELADA; 2021-01: Layout C (26 colunas): as mesmas colunas do layout B, com o separador ponto e vírgula; 2024-01: Layout D (33 colunas): acrescenta endereço, bairro, telefone e e-mail do polo; QT_CADASTRADOS e QT_CURSANDO deixam de existir e entram QT_INGRESSANTES, QT_MATRICULADOS e QT_NAO_MATRICULADO_SEMESTRE; as contagens de formados, trancados e retidos no TCC passam ao plural nos cabeçalhos; a marca de formação de professores passa a S e N |
 | Revisado em | 2026-12-25 |
-| Versão do fetcher | 0.6.4 |
+| Versão do fetcher | 0.7.0 |
 
 ## Origem e coleta
 

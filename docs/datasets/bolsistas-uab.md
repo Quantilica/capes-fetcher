@@ -31,7 +31,7 @@ dataset:
     - {desde: "2021-01", mudanca: "Layout C (12 colunas): o CPF passa a NR_CPF_BOLSISTA; o mês de referência vem sem zero à esquerda (3 em vez de 03) em 2021 e 2022; os códigos voltam a ser numerados de 1 a 111 (14 modalidades), com PROFESSOR FORMADOR I e II, PROFESSOR CONTEUDISTA I e II, ASSISTENTE A DOCÊNCIA e variantes de coordenadoria"}
     - {desde: "2024-01", mudanca: "Layout D (20 colunas): acrescenta programa, nível, UF e o início e o fim da vinculação; o CPF passa a NR_DOCUMENTO_BOLSISTA; o valor da bolsa vem com quatro casas decimais; o arquivo de 2023 usa o layout B de novo (com CPF_BOLSISTA e mês com dois dígitos)"}
   revisado_em: 2026-12-25
-  versao_fetcher: 0.6.4
+  versao_fetcher: 0.7.0
 ---
 
 # Bolsistas da Universidade Aberta do Brasil (UAB)
@@ -63,7 +63,7 @@ Registro dos pagamentos de bolsas do programa Universidade Aberta do Brasil (UAB
 | Dados pessoais | `nome_bolsista` (nome); `cpf_bolsista` (CPF do bolsista, parcialmente mascarado pela fonte (***.999.999-**)) |
 | Eras | 2013-01: Layout A (11 colunas): sem a sigla da instituição; CPF em CPF_BOLSISTA; modalidade TUTOR única (2013 a 2015); 15 códigos de modalidade, de 1 a 242; 2016-01: Os códigos de modalidade são renumerados (7 códigos, de 218 a 257 em 2016 e a 269 em 2017 a 2020); o código não é comparável entre eras; 2017-01: Layout B (12 colunas): acrescenta SG_ENTIDADE_ENSINO (sigla da instituição); TUTOR se divide em TUTOR A DISTÂNCIA e TUTOR PRESENCIAL; 2021-01: Layout C (12 colunas): o CPF passa a NR_CPF_BOLSISTA; o mês de referência vem sem zero à esquerda (3 em vez de 03) em 2021 e 2022; os códigos voltam a ser numerados de 1 a 111 (14 modalidades), com PROFESSOR FORMADOR I e II, PROFESSOR CONTEUDISTA I e II, ASSISTENTE A DOCÊNCIA e variantes de coordenadoria; 2024-01: Layout D (20 colunas): acrescenta programa, nível, UF e o início e o fim da vinculação; o CPF passa a NR_DOCUMENTO_BOLSISTA; o valor da bolsa vem com quatro casas decimais; o arquivo de 2023 usa o layout B de novo (com CPF_BOLSISTA e mês com dois dígitos) |
 | Revisado em | 2026-12-25 |
-| Versão do fetcher | 0.6.4 |
+| Versão do fetcher | 0.7.0 |
 
 ## Origem e coleta
 

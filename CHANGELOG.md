@@ -8,6 +8,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.7.0] - 2026-12-25
+
 ### Adicionado
 
 - Bolsistas da UAB, ofertas de cursos da UAB, bolsistas do ProEB, contratos e licitações da CAPES passam a baixar, em todas as eras que o portal publica (tier `r1`). São cinco grupos novos, um por dataset: `bolsistas-uab` (4 pacotes, tema `indicadores-de-bolsas-auxilios-e-projetos-da-ded-capes`, 2013 a 2025), `ofertas-uab` (4 pacotes, tema `programa-universidade-aberta-do-brasil-uab`, 2013 a 2025), `contratos` (4 pacotes, tema `contratos-realizados-pela-capes`, 2013 a 2025), `licitacoes` (1 pacote, tema `licitacoes-da-capes`, 2023 a 2025) e `bolsistas-proeb` (um arquivo, veja abaixo). Os pacotes saem dos grupos `fomento`, `gestao` e `bolsas`, que seguem só com os pacotes listados; os apelidos `bolsas-e-fomento` e `institucional` passam a incluir os novos, e o apelido `uab` junta `bolsistas-uab` e `ofertas-uab`. A coleta **descobre as eras pelo tema** (uma consulta `package_search` no grupo CKAN do tema), em vez de uma lista fixa de pacotes: uma era nova que a CAPES publicar entra na coleta sem mudar o código, e o `discover` continua avisando que o catálogo estático ficou para trás. Tema sem nenhum pacote é erro (nunca coleta vazia); pacote do catálogo que saiu do tema é só aviso. No bruto, cada arquivo é `<dataset>/<dataset>_<AAAA>@<AAAAMMDD>.csv`, em que `AAAA` é o primeiro ano do recurso.

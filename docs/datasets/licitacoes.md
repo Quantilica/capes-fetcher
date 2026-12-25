@@ -21,7 +21,7 @@ dataset:
     - {desde: "2023-01", mudanca: "Edição 2023 e 2024: data de publicação em DD/MM/AAAA; 12 contratações sem registro no PNCP (identificador -)"}
     - {desde: "2025-01", mudanca: "Edição 2025 e 2026: data de publicação com duas formas na mesma coluna (DD/MM/AAAA com um espaço antes e M/D/AAAA sem zero à esquerda); o identificador no PNCP só tem a forma com hífens"}
   revisado_em: 2026-12-25
-  versao_fetcher: 0.6.4
+  versao_fetcher: 0.7.0
 ---
 
 # Licitações da CAPES
@@ -53,7 +53,7 @@ Registro das contratações que a CAPES homologou para comprar bens e contratar 
 | Dados pessoais | nenhum |
 | Eras | 2023-01: Edição 2023 e 2024: data de publicação em DD/MM/AAAA; 12 contratações sem registro no PNCP (identificador -); 2025-01: Edição 2025 e 2026: data de publicação com duas formas na mesma coluna (DD/MM/AAAA com um espaço antes e M/D/AAAA sem zero à esquerda); o identificador no PNCP só tem a forma com hífens |
 | Revisado em | 2026-12-25 |
-| Versão do fetcher | 0.6.4 |
+| Versão do fetcher | 0.7.0 |
 
 ## Origem e coleta
 
