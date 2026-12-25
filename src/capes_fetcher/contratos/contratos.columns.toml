@@ -75,6 +75,7 @@ nome = "valor_contrato"
 nome_na_fonte = ["VL_CONTRATO"]
 obrigatoria = true
 tipo = "decimal(18,2)"
+max_invalid_frac = 0.0
 remover_prefixo = ["R$", "$"]
 unidade = "R$ (ou a moeda de `moeda`)"
 descricao = "Valor máximo do contrato, estimativa do máximo que pode ser gasto: não é o valor efetivamente pago. Em reais, exceto onde `moeda` diz USD (2021 e 2022). A forma do número muda por edição ($1,234.56 em 2013 a 2020; 1234.56 em 2021 a 2024; R$ 1.234,56 e R$ 1,234.56 misturados em 2025 e 2026); o conversor lê todas por seu formato. Em termo aditivo (2013 a 2016) é o valor do termo."

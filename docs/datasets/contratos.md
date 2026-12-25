@@ -100,6 +100,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/contratos.columns.
 - A partição `ano` vem de `AN_CONTRATO`; linha sem ano vai para a partição de quarentena. Dois arquivos que cobrem exatamente os mesmos anos geram erro, se o conteúdo difere.
 - O nome e o CNPJ da empresa são gravados como a fonte os publica.
 - O esquema de referência (`contratos.schema.json`) tem 9 colunas, gerado de uma conversão de teste dos 5 arquivos.
+- `valor_contrato` não tolera valor que não seja número em nenhuma das quatro formas: uma linha inválida derruba a conversão do arquivo, com o valor na mensagem, em vez de virar nulo. O valor vazio continua nulo.
 
 ## Cuidados de uso
 

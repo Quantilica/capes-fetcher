@@ -76,6 +76,7 @@ descricao = "Nome do curso, em maiúsculas, com acento em alguns arquivos e sem 
 nome = "formacao_professores"
 nome_na_fonte = ["ST_FORMACAO_PROFESSORES"]
 tipo = "bool"
+max_invalid_frac = 0.0
 verdadeiro = ["SIM", "S"]
 falso = ["NÃO", "NAO", "N"]
 descricao = "Verdadeiro quando o curso é da área de formação de professores, segundo o metadado oficial (Situação do curso em relação à área de formação de professores). A fonte grava SIM e NÃO de 2017 a 2023 e S e N de 2024 em diante. Não existe nos arquivos de 2013 a 2016."

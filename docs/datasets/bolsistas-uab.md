@@ -115,6 +115,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/bolsistas-uab.colu
 - A partição `ano` vem da coluna do ano de referência (`AN_REFERENCIA`) de cada linha, e a coluna `ano` do contrato é a própria partição: o Parquet não a repete. Linha sem ano vai para a partição de quarentena (`ano=__HIVE_DEFAULT_PARTITION__`); um ano que não é número derruba a conversão do arquivo.
 - O CPF e o nome são gravados como a fonte os publica (o CPF já vem mascarado); o lake não filtra nem mascara mais nada.
 - O esquema de referência (`bolsistas-uab.schema.json`) tem 19 colunas, gerado de uma conversão de teste dos 12 arquivos (os quatro layouts).
+- `valor_pagamento` não tolera valor que não seja número: uma linha inválida derruba a conversão do arquivo, com o valor na mensagem, em vez de virar nulo.
 
 ## Cuidados de uso
 

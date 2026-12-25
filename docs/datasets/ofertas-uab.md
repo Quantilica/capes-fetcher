@@ -141,6 +141,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/ofertas-uab.column
 - A partição `ano` vem da coluna do ano de início da oferta (`AN_INICIO_OFERTA`) de cada linha; o Parquet mantém a coluna `ano_inicio_oferta`, igual à partição. Linha sem ano vai para a partição de quarentena (`ano=__HIVE_DEFAULT_PARTITION__`); um ano que não é número derruba a conversão do arquivo.
 - Contagem vazia vira nulo, não zero. O que a fonte publica (nomes, endereço, telefone e e-mail do polo) é gravado como veio; o lake não filtra nem mascara nada.
 - O esquema de referência (`ofertas-uab.schema.json`) tem 35 colunas, gerado de uma conversão de teste dos 13 arquivos (os quatro layouts).
+- `formacao_professores` só aceita `SIM`, `NÃO`, `S`, `N` (ou vazio): outro valor derruba a conversão do arquivo, com o valor na mensagem, em vez de virar nulo.
 
 ## Cuidados de uso
 

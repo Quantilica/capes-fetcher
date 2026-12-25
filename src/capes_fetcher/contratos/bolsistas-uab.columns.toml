@@ -162,6 +162,7 @@ nome = "valor_pagamento"
 nome_na_fonte = ["VL_BOLSISTA_PAGAMENTO"]
 obrigatoria = true
 tipo = "decimal(18,2)"
+max_invalid_frac = 0.0
 separador_decimal = "."
 unidade = "R$"
 descricao = "Valor pago ao bolsista no mês de referência, na moeda de `moeda` (R$). A fonte grava inteiro (1100) ou com quatro casas (2100.0000); os valores conferidos são os da tabela de valores da bolsa (por exemplo, 765, 1100, 1300, 1850). O metadado oficial não diz se é valor bruto ou líquido nem se é o pago ou o devido."

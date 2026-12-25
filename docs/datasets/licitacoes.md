@@ -95,6 +95,7 @@ A tabela deriva do contrato de colunas do fetcher (`contratos/licitacoes.columns
 - O CSV é lido em UTF-8 (com ou sem BOM; os conferidos não têm) e, se não for UTF-8 válido, em Windows-1252.
 - A partição `ano` vem do ano de `publicacao_texto`; linha sem data vai para a partição de quarentena.
 - O esquema de referência (`licitacoes.schema.json`) tem 9 colunas, gerado de uma conversão de teste dos 2 arquivos.
+- `valor_estimado` e `valor_total` não toleram valor que não seja número: uma linha inválida derruba a conversão do arquivo, com o valor na mensagem, em vez de virar nulo. O valor vazio continua nulo; o `-`, sentinela declarada, só vale para o identificador do PNCP e o sistema de origem.
 
 ## Cuidados de uso
 

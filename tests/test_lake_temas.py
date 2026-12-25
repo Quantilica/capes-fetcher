@@ -966,3 +966,55 @@ def test_contratos_sem_a_moeda_converte_porque_ela_so_existe_em_2021_e_2022(
     res = converter.convert(tmp_path / "raw", tmp_path / "lake")
 
     assert (res.converted, res.errors) == (1, [])
+
+
+# --- valor inesperado não vira nulo calado ----------------------------------------
+
+
+def test_logico_com_uma_linha_inesperada_em_2000_derruba_o_arquivo(
+    tmp_path: Path,
+) -> None:
+    """1 em 2.000 é menos que a tolerância padrão do motor; aqui a tolerância é zero."""
+    h = OFERTAS_2024
+    linhas = [_oferta(h, ST_FORMACAO_PROFESSORES="SIM") for _ in range(1999)]
+    linhas.append(_oferta(h, ST_FORMACAO_PROFESSORES="Talvez"))
+    _gravar_oferta(tmp_path / "raw", "ofertas-uab_2024@20251016.csv", h, linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    [erro] = res.errors
+    assert "formacao_professores" in erro and "Talvez" in erro
+    assert _parquets(tmp_path / "lake", "ofertas-uab") == []
+
+
+def test_valor_monetario_com_uma_linha_inesperada_em_2000_derruba_o_arquivo(
+    tmp_path: Path,
+) -> None:
+    linhas = [";".join(CONTRATOS_H)] + [
+        _contrato(n, "2025", "1000.00") for n in range(1, 2000)
+    ]
+    linhas.append(_contrato(2000, "2025", "sem valor"))
+    _gravar(tmp_path / "raw", "contratos", "contratos_2025@20261026.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    [erro] = res.errors
+    assert "valor_contrato" in erro and "sem valor" in erro
+    assert _parquets(tmp_path / "lake", "contratos") == []
+
+
+def test_valor_vazio_continua_nulo_e_nao_conta_como_invalido(tmp_path: Path) -> None:
+    h = OFERTAS_2024
+    linhas = [
+        _oferta(h, ST_FORMACAO_PROFESSORES="NÃO"),
+        _oferta(h, ST_FORMACAO_PROFESSORES=""),
+    ]
+    _gravar_oferta(tmp_path / "raw", "ofertas-uab_2024@20251016.csv", h, linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    dados = _ler(tmp_path / "lake", "ofertas-uab")
+    assert dados["formacao_professores"].to_list() == [False, None]
