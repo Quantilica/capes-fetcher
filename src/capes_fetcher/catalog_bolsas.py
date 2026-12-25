@@ -1,4 +1,4 @@
-"""Catálogo CAPES do domínio ``bolsas`` — Bolsas e Bolsistas (DPB, DRI, UAB, ProEB, IES).
+"""Catálogo CAPES do domínio ``bolsas`` — Bolsas e Bolsistas (DPB, DRI, ProEB, IES).
 
 Gerado a partir do ``package_search`` do CKAN da CAPES (2026-11-03). ``tier="r1"``
 baixa hoje; ``tier="listed"`` fica catalogado, com download em release futura.
@@ -10,7 +10,7 @@ from __future__ import annotations
 from ._catalog_base import CapesPackage
 
 GROUP = "bolsas"
-NAME = "Bolsas e Bolsistas (DPB, DRI, UAB, ProEB, IES)"
+NAME = "Bolsas e Bolsistas (DPB, DRI, ProEB, IES)"
 
 PACKAGES: tuple[CapesPackage, ...] = (
     CapesPackage(
@@ -156,54 +156,6 @@ PACKAGES: tuple[CapesPackage, ...] = (
         n_csv=4,
         n_xlsx=4,
         note="",
-    ),
-    CapesPackage(
-        slug="programa-universidade-aberta-do-brasil-uab-2013-a-2016",
-        group=GROUP,
-        tema="programa-universidade-aberta-do-brasil-uab",
-        title="Programa Universidade Aberta do Brasil (UAB)",
-        era_start=2013,
-        era_end=2016,
-        tier="listed",
-        n_csv=4,
-        n_xlsx=4,
-        note="",
-    ),
-    CapesPackage(
-        slug="2017-a-2020-programa-universidade-aberta-do-brasil-uab",
-        group=GROUP,
-        tema="programa-universidade-aberta-do-brasil-uab",
-        title="Programa Universidade Aberta do Brasil (UAB)",
-        era_start=2017,
-        era_end=2020,
-        tier="listed",
-        n_csv=4,
-        n_xlsx=4,
-        note="",
-    ),
-    CapesPackage(
-        slug="2021-a-2022-programa-universidade-aberta-do-brasil-uab",
-        group=GROUP,
-        tema="programa-universidade-aberta-do-brasil-uab",
-        title="Programa Universidade Aberta do Brasil (UAB)",
-        era_start=2021,
-        era_end=2022,
-        tier="listed",
-        n_csv=2,
-        n_xlsx=2,
-        note="",
-    ),
-    CapesPackage(
-        slug="2023-a-2025-programa-universidade-aberta-do-brasil-uab",
-        group=GROUP,
-        tema="programa-universidade-aberta-do-brasil-uab",
-        title="Programa Universidade Aberta do Brasil (UAB)",
-        era_start=2023,
-        era_end=2025,
-        tier="listed",
-        n_csv=3,
-        n_xlsx=3,
-        note="Ganhou um terceiro CSV (e XLSX) até 2026-11-28.",
     ),
     CapesPackage(
         slug="2023-a-2025-projetos-de-cooperacao-internacional-pesquisa-scba",

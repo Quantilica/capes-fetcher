@@ -31,6 +31,7 @@ from capes_fetcher.plugin import path_builder
 
 BASE = "https://dadosabertos.capes.gov.br"
 TEMA_UAB = "indicadores-de-bolsas-auxilios-e-projetos-da-ded-capes"
+TEMA_OFERTAS = "programa-universidade-aberta-do-brasil-uab"
 TEMA_CONTRATOS = "contratos-realizados-pela-capes"
 TEMA_LICITACOES = "licitacoes-da-capes"
 PACOTE_PROEB = "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab"
@@ -129,6 +130,69 @@ def uab_packages() -> list[dict[str, Any]]:
     ]
 
 
+def ofertas_packages() -> list[dict[str, Any]]:
+    """As quatro eras do tema do programa; o nome do arquivo muda em 2013 a 2016."""
+    return [
+        _package(
+            "2023-a-2025-programa-universidade-aberta-do-brasil-uab",
+            [
+                *_csv_xlsx(
+                    "BR-CAPES-PROGRAMA-UAB-2023-2024-07-01",
+                    "br-capes-programa-uab-2023-2024-07-01",
+                    "2024-07-01T18:56:30.776334",
+                ),
+                *_csv_xlsx(
+                    "BR-CAPES-PROGRAMA-UAB-2024-2025-10-01",
+                    "br-capes-programa-uab-2024-2025-10-01",
+                    "2025-10-16T12:00:43.430718",
+                ),
+                *_csv_xlsx(
+                    "BR-CAPES-PROGRAMA-UAB-2025-2026-10-01",
+                    "br-capes-programa-uab-2025-2026-10-01",
+                    "2026-11-16T18:38:23.510355",
+                ),
+                _pdf("programa-uab-2023-a-2025"),
+            ],
+        ),
+        _package(
+            "2021-a-2022-programa-universidade-aberta-do-brasil-uab",
+            [
+                r
+                for ano in (2021, 2022)
+                for r in _csv_xlsx(
+                    f"BR-CAPES-PROGRAMA-UAB-{ano}-2023-07-01",
+                    f"br-capes-programa-uab-{ano}-2023-07-01",
+                    "2023-07-07T21:53:38.807947",
+                )
+            ],
+        ),
+        _package(
+            "2017-a-2020-programa-universidade-aberta-do-brasil-uab",
+            [
+                r
+                for ano in (2017, 2018, 2019, 2020)
+                for r in _csv_xlsx(
+                    f"BR-CAPES-PROGRAMA-UAB-{ano}-2021-05-01",
+                    f"br-capes-programa-uab-{ano}-2021-05-01",
+                    "2021-05-14T20:06:23.054382",
+                )
+            ],
+        ),
+        _package(
+            "programa-universidade-aberta-do-brasil-uab-2013-a-2016",
+            [
+                r
+                for ano in (2013, 2014, 2015, 2016)
+                for r in _csv_xlsx(
+                    f"BR-CAPES-DADOS-UAB-{ano}-2019-09-01",
+                    f"br-capes-dados-uab-{ano}-2019-09-01",
+                    "2019-09-23T13:42:03.927590",
+                )
+            ],
+        ),
+    ]
+
+
 def contratos_packages() -> list[dict[str, Any]]:
     return [
         _package(
@@ -219,6 +283,7 @@ def ckan(monkeypatch: pytest.MonkeyPatch) -> FakeCkan:
     server = FakeCkan(
         {
             TEMA_UAB: uab_packages(),
+            TEMA_OFERTAS: ofertas_packages(),
             TEMA_CONTRATOS: contratos_packages(),
             TEMA_LICITACOES: licitacoes_packages(),
         }
@@ -235,9 +300,10 @@ def ckan(monkeypatch: pytest.MonkeyPatch) -> FakeCkan:
     return server
 
 
-def test_temas_dos_tres_conjuntos() -> None:
+def test_temas_dos_quatro_conjuntos() -> None:
     assert TEMAS == {
         "bolsistas-uab": TEMA_UAB,
+        "ofertas-uab": TEMA_OFERTAS,
         "contratos": TEMA_CONTRATOS,
         "licitacoes": TEMA_LICITACOES,
     }
@@ -248,14 +314,15 @@ def test_temas_dos_tres_conjuntos() -> None:
         assert {r["tier"] for r in rows} == {"r1"}
 
 
-def test_catalogo_estatico_dos_tres_temas() -> None:
+def test_catalogo_estatico_dos_quatro_temas() -> None:
     por_grupo = {g: [p for p in CATALOG.values() if p.group == g] for g in TEMAS}
-    assert [len(v) for v in por_grupo.values()] == [4, 4, 1]
+    assert [len(v) for v in por_grupo.values()] == [4, 4, 4, 1]
     assert sum(p.n_csv for p in por_grupo["bolsistas-uab"]) == 13
+    assert sum(p.n_csv for p in por_grupo["ofertas-uab"]) == 13
     assert sum(p.n_csv for p in por_grupo["contratos"]) == 5
     assert sum(p.n_csv for p in por_grupo["licitacoes"]) == 2
     # os temas saíram dos grupos de domínio: nenhum pacote em dois lugares
-    for group in ("fomento", "gestao"):
+    for group in ("fomento", "gestao", "bolsas"):
         assert not {p.tema for p in CATALOG.values() if p.group == group} & set(
             TEMAS.values()
         )
@@ -274,6 +341,51 @@ def test_bolsistas_uab_todas_as_eras_numa_consulta(ckan: FakeCkan) -> None:
     # uma só chamada ao CKAN para o tema inteiro
     assert len(ckan.requests) == 1
     assert ckan.requests[0].url.params["fq"] == f"groups:{TEMA_UAB}"
+
+
+def test_ofertas_uab_todas_as_eras_numa_consulta(ckan: FakeCkan) -> None:
+    entries = list_datasets("ofertas-uab")
+    # 13 CSV publicados, um por ano de início da oferta; o nome do arquivo e o do
+    # recurso mudam entre as eras, o ano é sempre o primeiro do nome do recurso
+    assert [e["id"] for e in entries] == [
+        f"ofertas-uab_{ano}" for ano in range(2013, 2026)
+    ]
+    assert {e["group"] for e in entries} == {"ofertas-uab"}
+    assert {e["ext"] for e in entries} == {"csv"}
+    assert len(ckan.requests) == 1
+    assert ckan.requests[0].url.params["fq"] == f"groups:{TEMA_OFERTAS}"
+
+
+def test_ofertas_uab_nao_se_mistura_com_bolsistas_uab(ckan: FakeCkan) -> None:
+    ofertas = {e["url"] for e in list_datasets("ofertas-uab")}
+    bolsistas = {e["url"] for e in list_datasets("bolsistas-uab")}
+    assert ofertas and not ofertas & bolsistas
+    assert all("programa-uab" in u or "dados-uab" in u for u in ofertas)
+
+
+def test_ofertas_uab_caminho_do_bruto(ckan: FakeCkan, tmp_path: Path) -> None:
+    entries = list_datasets("ofertas-uab")
+    caminhos = {
+        e["year"]: path_builder(tmp_path, e, None).relative_to(tmp_path).as_posix()
+        for e in entries
+    }
+    assert caminhos[2013] == "ofertas-uab/ofertas-uab_2013@20190923.csv"
+    assert caminhos[2025] == "ofertas-uab/ofertas-uab_2025@20261116.csv"
+
+
+def test_ofertas_uab_era_nova_entra_sem_mudar_o_catalogo(ckan: FakeCkan) -> None:
+    ckan.temas[TEMA_OFERTAS].insert(
+        0,
+        _package(
+            "2026-a-2028-programa-universidade-aberta-do-brasil-uab",
+            _csv_xlsx(
+                "BR-CAPES-PROGRAMA-UAB-2026-2027-10-01",
+                "br-capes-programa-uab-2026-2027-10-01",
+                "2027-10-20T10:00:00",
+            ),
+        ),
+    )
+    assert list_datasets("ofertas-uab")[-1]["id"] == "ofertas-uab_2026"
 
 
 def test_recurso_de_outro_conjunto_fica_fora_e_diz_onde_e_coletado(
@@ -375,13 +487,14 @@ def test_resultado_e_guardado_em_cache_por_processo(ckan: FakeCkan) -> None:
     assert len(ckan.requests) == 1
 
 
-def test_macro_aliases_incluem_os_tres_conjuntos() -> None:
+def test_macro_aliases_incluem_os_conjuntos() -> None:
     from capes_fetcher.catalog import expand_group
 
-    assert "bolsistas-uab" in expand_group("bolsas-e-fomento")
+    assert {"bolsistas-uab", "ofertas-uab"} <= set(expand_group("bolsas-e-fomento"))
+    assert expand_group("uab") == ["bolsistas-uab", "ofertas-uab"]
     assert {"contratos", "licitacoes"} <= set(expand_group("institucional"))
     # os grupos de domínio seguem só com pacotes listados
-    for group in ("fomento", "gestao"):
+    for group in ("fomento", "gestao", "bolsas"):
         assert {r["tier"] for r in catalog_rows(group)} == {"listed"}
 
 

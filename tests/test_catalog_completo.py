@@ -33,9 +33,9 @@ def test_catalogo_cobre_todos_os_pacotes_do_package_list() -> None:
     assert set(CATALOG) == set(names)
 
 
-def test_28_temas_em_15_grupos() -> None:
+def test_28_temas_em_16_grupos() -> None:
     assert len({pkg.tema for pkg in CATALOG.values()}) == 28
-    assert len(GROUPS) == 15
+    assert len(GROUPS) == 16
     for group in GROUPS:
         assert catalog_rows(group), group
 
@@ -45,7 +45,7 @@ def test_tier_r1_e_o_das_constantes_mais_os_temas_descobertos() -> None:
     das_constantes = set(TESES_PACKAGES + PROGRAMAS_PACKAGES + CURSOS_PACKAGES)
     dos_temas = {pkg.slug for pkg in CATALOG.values() if pkg.group in TEMAS}
     assert r1 == das_constantes | dos_temas
-    assert (len(das_constantes), len(dos_temas), len(r1)) == (10, 9, 19)
+    assert (len(das_constantes), len(dos_temas), len(r1)) == (10, 13, 23)
     assert CATALOG[TESES_PACKAGES[0]].group == "teses"
 
 

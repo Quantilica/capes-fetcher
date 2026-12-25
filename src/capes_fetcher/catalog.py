@@ -8,16 +8,16 @@ conhecer a URL real do recurso e o ano a que ele se refere.
 O catálogo é em duas camadas, com um módulo ``catalog_<dominio>.py`` por grupo
 (``CATALOG`` traz os 91 pacotes do CKAN, fatias por era dos 28 temas do portal):
 
-- ``tier="r1"``: baixa hoje (teses, programas, cursos, bolsistas da UAB, contratos e
-  licitações); é o que :func:`list_datasets` expande;
+- ``tier="r1"``: baixa hoje (teses, programas, cursos, bolsistas da UAB e do ProEB,
+  ofertas da UAB, contratos e licitações); é o que :func:`list_datasets` expande;
 - ``tier="listed"``: catalogado, com download em release futura; visível em
   :func:`catalog_rows` e no comando ``catalogo``.
 
 Teses, programas e cursos têm a lista de pacotes em :mod:`capes_fetcher.constants`.
-Bolsistas da UAB, contratos e licitações são **descobertos pelo tema**: uma consulta
-ao CKAN (``package_search`` no grupo do tema) devolve todas as eras publicadas, e uma
-era nova que a CAPES acrescente entra na coleta sem mudar o código nem o ano de
-nenhuma constante. O catálogo estático dos três serve ao ``catalogo`` e ao
+Bolsistas da UAB, ofertas da UAB, contratos e licitações são **descobertos pelo tema**:
+uma consulta ao CKAN (``package_search`` no grupo do tema) devolve todas as eras
+publicadas, e uma era nova que a CAPES acrescente entra na coleta sem mudar o código
+nem o ano de nenhuma constante. O catálogo estático deles serve ao ``catalogo`` e ao
 ``discover``.
 
 O ProEB (``bolsistas-proeb``) não tem tema nem pacote próprio na fonte: o arquivo do
@@ -49,6 +49,7 @@ from . import (
     catalog_formacao_professores,
     catalog_gestao,
     catalog_licitacoes,
+    catalog_ofertas_uab,
     catalog_periodicos,
     catalog_pessoas,
     catalog_producao,
@@ -90,6 +91,7 @@ _MODULES = [
     catalog_gestao,
     catalog_bolsistas_uab,
     catalog_bolsistas_proeb,
+    catalog_ofertas_uab,
     catalog_contratos,
     catalog_licitacoes,
 ]
@@ -102,7 +104,12 @@ CATALOG: dict[str, CapesPackage] = {
 # Grupos de coleta descoberta pelo tema: grupo (= dataset) -> grupo CKAN do tema.
 TEMAS: dict[str, str] = {
     mod.GROUP: mod.TEMA
-    for mod in (catalog_bolsistas_uab, catalog_contratos, catalog_licitacoes)
+    for mod in (
+        catalog_bolsistas_uab,
+        catalog_ofertas_uab,
+        catalog_contratos,
+        catalog_licitacoes,
+    )
 }
 
 # Grupos de coleta apontada para um recurso: grupo (= dataset) -> (pacote do CKAN,
@@ -365,7 +372,9 @@ MACRO_ALIASES: dict[str, list[str]] = {
         "fomento",
         "bolsistas-uab",
         "bolsistas-proeb",
+        "ofertas-uab",
     ],
+    "uab": ["bolsistas-uab", "ofertas-uab"],
     "institucional": ["periodicos", "gestao", "contratos", "licitacoes"],
 }
 
@@ -400,9 +409,10 @@ def expand_group(key: str) -> list[str]:
 def list_datasets(group: str | None = None) -> list[dict[str, Any]]:
     """Lista recursos reais dos pacotes CKAN R1.
 
-    Teses, programas e cursos vêm da lista fixa de pacotes; bolsistas da UAB,
-    contratos e licitações, de todas as eras do tema no CKAN. Só o tier ``r1``
-    baixa hoje; os demais pacotes aparecem em :func:`catalog_rows`.
+    Teses, programas e cursos vêm da lista fixa de pacotes; bolsistas da UAB, ofertas
+    da UAB, contratos e licitações, de todas as eras do tema no CKAN; o ProEB, do
+    recurso que o catálogo aponta. Só o tier ``r1`` baixa hoje; os demais pacotes
+    aparecem em :func:`catalog_rows`.
     """
     groups = list(GROUPS) if group is None else expand_group(group)
     entries: list[dict[str, Any]] = []
