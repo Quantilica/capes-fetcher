@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from functools import cache
 from importlib import resources
 from pathlib import Path
-from typing import IO, cast
+from typing import IO, NamedTuple, cast
 
 try:
     import polars as pl
@@ -347,9 +347,28 @@ def _fora_do_lake(raiz: Path, arquivos: Sequence[Path]) -> list[Path]:
 
 _HIVE_ANO = "ano="
 
-# Particoes ja gravadas por algum bruto: ``(dataset, anos)`` -> ``(rotulo, sha256
-# do CSV)``, ou ``_Adiado`` quando o bruto esta em dia no lake e nao foi aberto.
-_Claimed = dict[tuple[str, frozenset[int]], "tuple[str, str | None] | _Adiado"]
+# Datasets cujos arquivos sao edicoes sucessivas de um mesmo conjunto: dois arquivos
+# vigentes que dividem um ano e trazem linhas inteiramente identicas dobrariam essas
+# linhas no lake, e a conversao recusa o segundo. Teses, programas e cursos ficam como
+# estavam: rodam em producao e a regra nao foi conferida contra o dado real deles.
+_SEM_COPIA_ENTRE_ARQUIVOS = frozenset(
+    {"bolsistas-uab", "bolsistas-proeb", "ofertas-uab", "contratos", "licitacoes"}
+)
+
+
+class _Reivindicado(NamedTuple):
+    """Particoes gravadas por um membro de bruto: rotulo, sha256 do CSV e a origem."""
+
+    rotulo: str
+    digest: str | None
+    raw_file: Path
+    membro: str | None
+
+
+# Particoes ja gravadas por algum bruto: ``(dataset, anos)`` -> ``_Reivindicado``
+# (rotulo, sha256 do CSV, origem), ou ``_Adiado`` quando o bruto esta em dia no lake
+# e nao foi aberto.
+_Claimed = dict[tuple[str, frozenset[int]], "_Reivindicado | _Adiado"]
 
 
 @dataclass(frozen=True)
@@ -409,6 +428,54 @@ def _resolver_adiado(adiado: _Adiado) -> tuple[str, str | None]:
     except (OSError, zipfile.BadZipFile, UnicodeDecodeError):
         pass
     return raw_file.name, None
+
+
+def _localizar_membro(adiado: _Adiado) -> tuple[str, Path, str | None] | None:
+    """``(rotulo, bruto, membro)`` do membro de um bruto em dia, ou ``None``."""
+    raw_file = adiado.raw_file
+    try:
+        names = _csv_member_names(raw_file)
+        for name in [None] if names is None else names:
+            if composite_file_key(raw_file, name).lower() == adiado.file_key:
+                return name or raw_file.name, raw_file, name
+    except (OSError, zipfile.BadZipFile):
+        pass
+    return None
+
+
+def _quadro_dos_anos(lf: pl.LazyFrame, anos: frozenset[int]) -> pl.DataFrame:
+    """Linhas dos ``anos``, sem a coluna ``ano`` e com os cabecalhos normalizados."""
+    quadro = lf.filter(pl.col("ano").is_in(sorted(anos))).drop("ano").collect()
+    return quadro.rename({c: fold_name(c) for c in quadro.columns})
+
+
+def _linhas_em_comum(
+    plano: _Plano,
+    rotulo: str,
+    raw_file: Path,
+    membro: str | None,
+    ds_type: str,
+    anos: frozenset[int],
+) -> int:
+    """Linhas do ``plano`` nos ``anos`` que tambem estao, inteiras, no outro membro.
+
+    Compara o texto das celulas (o quadro e lido todo como texto), coluna a coluna;
+    os dois arquivos precisam ter as mesmas colunas, senao nao ha linha igual. A
+    repeticao dentro de um mesmo arquivo nao conta: so o que casa entre os dois.
+    """
+    novo = _quadro_dos_anos(plano.lf, anos)
+    if novo.height == 0:
+        return 0
+    with _member_as_utf8(raw_file, membro) as csv_path:
+        outro_plano = _planejar(csv_path, ds_type, raw_file, rotulo, com_digest=False)
+        if outro_plano is None:
+            return 0
+        outro = _quadro_dos_anos(outro_plano.lf, anos)
+    if set(novo.columns) != set(outro.columns) or outro.height == 0:
+        return 0
+    return novo.join(
+        outro.unique(), on=novo.columns, how="semi", nulls_equal=True
+    ).height
 
 
 def _planejar(
@@ -652,10 +719,18 @@ class CapesLakeConverter:
     def _colide_com_reivindicado(
         claimed: _Claimed, ds_type: str, saidas: Sequence[str]
     ) -> bool:
-        """Algum membro do bruto em dia cobre os mesmos anos de um já reivindicado."""
-        return any(
-            (ds_type, frozenset(valores)) in claimed
-            for valores in _anos_declarados(saidas).values()
+        """Algum membro do bruto em dia cobre os mesmos anos de um já reivindicado.
+
+        Nos datasets de ``_SEM_COPIA_ENTRE_ARQUIVOS``, dividir só um ano também conta:
+        o bruto é reaberto para conferir se as linhas são cópia.
+        """
+        conjuntos = [frozenset(v) for v in _anos_declarados(saidas).values()]
+        if any((ds_type, anos) in claimed for anos in conjuntos):
+            return True
+        return ds_type in _SEM_COPIA_ENTRE_ARQUIVOS and any(
+            ds == ds_type and anos & outros
+            for (ds, anos) in claimed
+            for outros in conjuntos
         )
 
     @staticmethod
@@ -704,7 +779,7 @@ class CapesLakeConverter:
                             csv_path, ds_type, raw_file, label, com_digest=True
                         )
                         decisao = self._conferir_colisao(
-                            plano, ds_type, label, claimed, res
+                            plano, ds_type, label, claimed, res, raw_file, name
                         )
                 except Exception as exc:
                     limpo = False
@@ -739,7 +814,9 @@ class CapesLakeConverter:
                     declaradas = saidas
                     if len(membros) == 1:
                         if (
-                            self._conferir_colisao(plano, ds_type, label, claimed, res)
+                            self._conferir_colisao(
+                                plano, ds_type, label, claimed, res, raw_file, name
+                            )
                             == "duplicado"
                         ):
                             continue
@@ -759,17 +836,23 @@ class CapesLakeConverter:
         label: str,
         claimed: _Claimed,
         res: ConvertResult,
+        raw_file: Path,
+        membro: str | None,
     ) -> str:
         """``"gravar"``, ``"duplicado"`` (conteudo igual ao de outro; conta
-        ``skipped``) ou levanta ``ValueError`` (mesmas particoes, conteudo diferente).
+        ``skipped``) ou levanta ``ValueError`` (mesmas particoes, conteudo diferente,
+        ou, nos datasets de ``_SEM_COPIA_ENTRE_ARQUIVOS``, linhas iguais num ano
+        dividido com outro arquivo).
 
-        Colisao so quando dois arquivos cobrem exatamente os mesmos anos (arquivo
-        inteiro com o nome errado). Anos que apenas se cruzam e a particao de
-        quarentena (ano nulo) nao contam: cada arquivo grava com a propria chave e
-        nao sobrescreve o outro.
+        Colisao de particoes so quando dois arquivos cobrem exatamente os mesmos anos
+        (arquivo inteiro com o nome errado). Anos que apenas se cruzam e a particao
+        de quarentena (ano nulo) nao contam: cada arquivo grava com a propria chave e
+        nao sobrescreve o outro. Nos datasets de ``_SEM_COPIA_ENTRE_ARQUIVOS`` o
+        cruzamento so passa se nenhuma linha inteira se repetir entre os dois arquivos.
         """
         if plano is None or not plano.valid_years:
             return "gravar"
+        CapesLakeConverter._conferir_sobreposicao(plano, ds_type, label, claimed)
         other = claimed.get((ds_type, plano.valid_years))
         if isinstance(other, _Adiado):
             other = _resolver_adiado(other)
@@ -790,8 +873,47 @@ class CapesLakeConverter:
                 f"gravadas por {other[0]} com conteudo diferente; confira "
                 "o ano-base dos dois arquivos"
             )
-        claimed[(ds_type, plano.valid_years)] = (label, plano.digest or "")
+        claimed[(ds_type, plano.valid_years)] = _Reivindicado(
+            label, plano.digest or "", raw_file, membro
+        )
         return "gravar"
+
+    @staticmethod
+    def _conferir_sobreposicao(
+        plano: _Plano, ds_type: str, label: str, claimed: _Claimed
+    ) -> None:
+        """Recusa o arquivo que repete linhas inteiras de outro num ano dividido.
+
+        So nos datasets de ``_SEM_COPIA_ENTRE_ARQUIVOS`` e so quando algum ano
+        e dividido (``claimed`` nao e lido nem o outro arquivo e aberto sem isso).
+        O arquivo de ordem anterior ja esta no lake; o recusado e o segundo, e a
+        mensagem nomeia os dois.
+
+        Raises:
+            ValueError: Os dois arquivos trazem linhas identicas no ano dividido.
+        """
+        if ds_type not in _SEM_COPIA_ENTRE_ARQUIVOS:
+            return
+        for (ds, anos), outro in list(claimed.items()):
+            comuns = anos & plano.valid_years
+            if ds != ds_type or anos == plano.valid_years or not comuns:
+                continue
+            if isinstance(outro, _Adiado):
+                achado = _localizar_membro(outro)
+                if achado is None:
+                    continue
+                rotulo, raw_file, membro = achado
+            else:
+                rotulo, raw_file, membro = outro.rotulo, outro.raw_file, outro.membro
+            n = _linhas_em_comum(plano, rotulo, raw_file, membro, ds_type, comuns)
+            if n:
+                anos_txt = ", ".join(str(y) for y in sorted(comuns))
+                raise ValueError(
+                    f"{label} e {rotulo} de {ds_type} dividem o ano {anos_txt} e "
+                    f"trazem {n} linha(s) inteiramente identica(s) nele: gravar as "
+                    f"duas dobraria essas linhas. {label} nao foi gravado ({rotulo} "
+                    "ja esta no lake); confira se um dos arquivos e copia do outro"
+                )
 
     @staticmethod
     def _escrever_anos(

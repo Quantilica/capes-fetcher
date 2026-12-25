@@ -91,6 +91,12 @@ viraram nulo por falha de conversão (`quantilica.cast_nulls`).
 - Um valor que não converte para o tipo derruba o arquivo quando passa de 0,1% das linhas;
   abaixo disso vira nulo e é contado no rodapé. Um ano-base que não é número derruba a
   conversão do arquivo; o ano-base vazio vai para a partição de quarentena.
+  Nos cinco datasets novos, o valor monetário e o lógico não têm tolerância (qualquer valor
+  inválido derruba o arquivo), e a coluna que todos os layouts trazem é obrigatória.
+- Nos cinco datasets novos (`bolsistas-uab`, `bolsistas-proeb`, `ofertas-uab`, `contratos` e
+  `licitacoes`), dois arquivos que dividem um ano e trazem linhas inteiramente idênticas não
+  são gravados juntos: o segundo é recusado, com os dois nomes, o ano e a contagem na mensagem
+  (dividir o ano sem linha em comum, como `contratos` em 2020, converte normalmente).
 - Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos,
   sem `--force`; um lake gerado por versões anteriores é reconvertido na primeira rodada.
 

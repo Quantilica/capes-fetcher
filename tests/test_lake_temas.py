@@ -1018,3 +1018,105 @@ def test_valor_vazio_continua_nulo_e_nao_conta_como_invalido(tmp_path: Path) -> 
     assert res.errors == []
     dados = _ler(tmp_path / "lake", "ofertas-uab")
     assert dados["formacao_professores"].to_list() == [False, None]
+
+
+# --- edições que dividem um ano ---------------------------------------------------
+
+
+def _contratos(ano_numero: list[tuple[str, int]]) -> list[str]:
+    return [";".join(CONTRATOS_H)] + [
+        _contrato(n, ano, "1000.00") for ano, n in ano_numero
+    ]
+
+
+def test_era_copiada_com_uma_linha_de_outro_ano_e_recusada(tmp_path: Path) -> None:
+    """A segunda edição repete as linhas da primeira e traz uma de outro ano."""
+    raw = tmp_path / "raw"
+    original = _contratos([("2018", 1), ("2018", 2), ("2019", 3)])
+    copia = _contratos([("2018", 1), ("2018", 2), ("2019", 3), ("2020", 4)])
+    _gravar(raw, "contratos", "contratos_2017@20230126.csv", original)
+    _gravar(raw, "contratos", "contratos_2018@20230126.csv", copia)
+
+    res = converter.convert(raw, tmp_path / "lake")
+
+    assert res.converted == 2  # as partições 2018 e 2019 da primeira edição
+    [erro] = res.errors
+    assert (
+        "contratos_2017@20230126.csv" in erro and "contratos_2018@20230126.csv" in erro
+    )
+    assert "3 linha(s) inteiramente identica(s)" in erro and "2018, 2019" in erro
+    # nada dobrou: as linhas de 2018 e 2019 estão no lake uma vez só
+    dados = _ler(tmp_path / "lake", "contratos")
+    assert sorted(dados["ano"].to_list()) == [2018, 2018, 2019]
+
+
+def test_edicoes_que_dividem_um_ano_sem_linha_em_comum_convertem(
+    tmp_path: Path,
+) -> None:
+    """O caso real: o ano 2020 está nas edições 2017 a 2020 e 2021 a 2022."""
+    raw = tmp_path / "raw"
+    _gravar(
+        raw,
+        "contratos",
+        "contratos_2017@20230126.csv",
+        _contratos([("2019", 1), ("2020", 2), ("2020", 3)]),
+    )
+    _gravar(
+        raw,
+        "contratos",
+        "contratos_2021@20231005.csv",
+        _contratos([("2020", 4), ("2021", 5)]),
+    )
+
+    res = converter.convert(raw, tmp_path / "lake")
+
+    assert (res.converted, res.errors) == (4, [])
+    dados = _ler(tmp_path / "lake", "contratos")
+    assert sorted(dados["ano"].to_list()) == [2019, 2020, 2020, 2020, 2021]
+    # a segunda rodada reabre o arquivo que divide ano, confere e não acusa nada
+    de_novo = converter.convert(raw, tmp_path / "lake")
+    assert (de_novo.converted, de_novo.errors) == (0, [])
+    assert de_novo.skipped == 4
+
+
+def test_linhas_repetidas_dentro_do_arquivo_sem_par_convertem(tmp_path: Path) -> None:
+    """A repetição interna é do dado; só vale a linha que casa entre dois arquivos."""
+    raw = tmp_path / "raw"
+    repetida = _contrato(1, "2020", "1000.00")
+    _gravar(
+        raw,
+        "contratos",
+        "contratos_2017@20230126.csv",
+        [
+            ";".join(CONTRATOS_H),
+            repetida,
+            repetida,
+            repetida,
+            _contrato(2, "2019", "5.00"),
+        ],
+    )
+    _gravar(
+        raw,
+        "contratos",
+        "contratos_2021@20231005.csv",
+        _contratos([("2020", 3), ("2021", 4)]),
+    )
+
+    res = converter.convert(raw, tmp_path / "lake")
+
+    assert res.errors == []
+    dados = _ler(tmp_path / "lake", "contratos")
+    assert dados.filter(pl.col("numero_contrato") == "01/2020").height == 3
+
+
+def test_dataset_fora_da_regra_nao_confere_copia_entre_arquivos() -> None:
+    from capes_fetcher.lake import _SEM_COPIA_ENTRE_ARQUIVOS
+
+    assert {"teses", "programas", "cursos"}.isdisjoint(_SEM_COPIA_ENTRE_ARQUIVOS)
+    assert {
+        "bolsistas-uab",
+        "bolsistas-proeb",
+        "ofertas-uab",
+        "contratos",
+        "licitacoes",
+    } == set(_SEM_COPIA_ENTRE_ARQUIVOS)
