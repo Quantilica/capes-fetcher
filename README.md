@@ -38,7 +38,7 @@ uv add 'capes-fetcher[analysis]' --index https://index.quantilica.com/simple/
 quantilica capes list
 
 # Catálogo completo (R1 + listados) e descoberta de novidades na fonte
-quantilica capes catalogo bolsistas-uab
+quantilica capes catalogo uab
 quantilica capes discover
 
 # Verificar novos arquivos e frescor
@@ -53,7 +53,7 @@ quantilica capes convert -i /data/capes --lake /data/lake
 
 ## Parquet tipado e contrato de colunas
 
-O lake de `teses`, `programas`, `cursos`, `bolsistas-uab`, `contratos` e `licitacoes` é **tipado**, com nomes descritivos em
+O lake de `teses`, `programas`, `cursos`, `bolsistas-uab`, `bolsistas-proeb`, `ofertas-uab`, `contratos` e `licitacoes` é **tipado**, com nomes descritivos em
 português (`NM_GRAU_CURSO` → `nome_grau_curso`, `SG_UF_PROGRAMA` → `sigla_uf`,
 `CD_CURSO_PPG` → `codigo_curso`). `ano_base` e o ano de início do programa são `int32`, as
 páginas são `int64`, a data da situação de cursos e programas é `timestamp`, os indicadores (`IN_REDE`, `IN_ORIENT_PARTICIPOU_BANCA`...)
@@ -65,9 +65,11 @@ contrato (um por forma que a fonte usa: `DD/MM/AAAA [HH:MM:SS]`, `DD/mmm/AA` e
 Em `contratos` e `licitacoes` as datas de vigência e de publicação **ficam como texto**: a fonte
 mistura `D/M/AAAA` e `M/D/AAAA` na mesma coluna, com a mesma forma, e o fetcher não adivinha a
 ordem do dia e do mês (o ano de quatro dígitos vale em qualquer uma e define a partição).
-`bolsistas-uab` tem quatro layouts (o CPF aparece com três cabeçalhos), `contratos` cinco
-edições (valor em quatro formas: `$1,234.56`, `1234.56`, `R$ 1.234,56` e `R$ 1,234.56`) e
-`licitacoes` duas.
+`bolsistas-uab` tem quatro layouts (o CPF aparece com três cabeçalhos), `bolsistas-proeb` um,
+`ofertas-uab` quatro (separador vírgula até 2020 e ponto e vírgula depois; contagens de alunos
+em `int64`; a marca de formação de professores, `SIM`/`NÃO` e `S`/`N`, vira lógica),
+`contratos` cinco edições (valor em quatro formas: `$1,234.56`, `1234.56`, `R$ 1.234,56` e
+`R$ 1,234.56`) e `licitacoes` duas.
 
 Cada dataset tem um contrato de colunas, um arquivo `contratos/<dataset_id>.columns.toml`
 empacotado com o fetcher. Ele é a fonte única de nomes e tipos: diz o nome da coluna no
@@ -95,7 +97,7 @@ viraram nulo por falha de conversão (`quantilica.cast_nulls`).
 ## Cobertura do catálogo
 
 O CKAN da CAPES publica 91 pacotes (2026-12-25), fatias por era de 28 temas.
-O catálogo cobre os 91, em 14 grupos.
+O catálogo cobre os 91, em 16 grupos.
 
 | Grupo | Temas | Pacotes | R1 (baixa) | Listado |
 |---|---:|---:|---:|---:|
@@ -103,26 +105,32 @@ O catálogo cobre os 91, em 14 grupos.
 | programas | 1 | 3 | 3 | 0 |
 | cursos | 1 | 3 | 3 | 0 |
 | bolsistas-uab | 1 | 4 | 4 | 0 |
+| ofertas-uab | 1 | 4 | 4 | 0 |
+| bolsistas-proeb | 0 | 0 | 0 | 0 |
 | contratos | 1 | 4 | 4 | 0 |
 | licitacoes | 1 | 1 | 1 | 0 |
 | pessoas | 2 | 8 | 0 | 8 |
 | producao | 3 | 16 | 0 | 16 |
 | projetos | 3 | 11 | 0 | 11 |
-| bolsas | 6 | 17 | 0 | 17 |
+| bolsas | 5 | 13 | 0 | 13 |
 | formacao-professores | 4 | 8 | 0 | 8 |
 | fomento | 2 | 4 | 0 | 4 |
 | periodicos | 1 | 5 | 0 | 5 |
 | gestao | 1 | 3 | 0 | 3 |
 
-`list` e `sync` operam só no tier R1 (19 pacotes). Os pacotes listados (72) são catalogados e não baixam.
+`list` e `sync` operam só no tier R1 (23 pacotes, mais o arquivo do ProEB, que mora num deles). Os pacotes listados (68) são catalogados e não baixam. O `bolsistas-proeb` não tem tema nem pacote próprios: coleta o CSV do ProEB que a fonte publica dentro do pacote de `bolsistas-uab` 2023 a 2025, e por isso aparece com zeros na tabela.
 
 Cada era de um tema é um pacote do CKAN. Em teses, programas e cursos a lista de pacotes
-é fixa (`constants.py`); em `bolsistas-uab`, `contratos` e `licitacoes` **as eras são
+é fixa (`constants.py`); em `bolsistas-uab`, `ofertas-uab`, `contratos` e `licitacoes` **as eras são
 descobertas pelo tema** (uma consulta `package_search` no grupo CKAN do tema), então uma
 era nova que a CAPES publicar entra na coleta sem mudar o código, e o `discover` avisa
 que o catálogo estático ficou para trás. Um tema que não devolve nenhum pacote é erro,
 nunca uma coleta vazia. O CSV "2025" do pacote de bolsistas da UAB 2023 a 2025 é de outro
-programa (ProEB) e fica fora da coleta, com aviso; veja
+programa (ProEB): fica fora de `bolsistas-uab` e é coletado em `bolsistas-proeb`, cujo
+catálogo aponta para ele explicitamente (pacote e trecho do nome do arquivo). Se a CAPES
+mover, renomear ou corrigir esse arquivo, a coleta de `bolsistas-proeb` falha com a causa e
+o `discover` acusa a origem ausente; veja
+[docs/datasets/bolsistas-proeb.md](docs/datasets/bolsistas-proeb.md) e
 [docs/datasets/bolsistas-uab.md](docs/datasets/bolsistas-uab.md). O servidor da CAPES é lento
 (`package_list` em ~130 s); os comandos que consultam o CKAN podem demorar.
 
@@ -136,9 +144,10 @@ variável.
 
 ## Dados pessoais
 
-`bolsistas-uab` traz o nome e o CPF (já mascarado pela fonte, `***.999.999-**`) de pessoas
-físicas, e `contratos` traz nome e CNPJ de contratadas que podem ser empresários
-individuais. O fetcher baixa o que a fonte publica e o lake espelha sem mascarar; a
+`bolsistas-uab` e `bolsistas-proeb` trazem o nome e o CPF (já mascarado pela fonte,
+`***.999.999-**`) de pessoas físicas, `contratos` traz nome e CNPJ de contratadas que podem ser
+empresários individuais, e `ofertas-uab` traz o e-mail e o telefone de contato dos polos, que
+podem ser de uma pessoa. O fetcher baixa o que a fonte publica e o lake espelha sem mascarar; a
 página de cada dataset em `docs/datasets/` lista as colunas com dado pessoal. Tratamento
 na exibição é decisão de quem usa o dado.
 
