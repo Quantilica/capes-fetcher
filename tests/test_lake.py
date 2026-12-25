@@ -44,7 +44,8 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     # Era 1 (1987-2012): CamelCase
     csv_era1 = (
         "AnoBase;CodigoPrograma;Autor;TituloTese;Orientador_1;DocumentoDiscente\n"
-        "2010;33001P1;JOAO SILVA;ESTUDO DADOS;MARIA OLIVEIRA;12345678900\n"
+        "2010;33001P1;PESSOA FICTICIA 3;ESTUDO DADOS;PESSOA FICTICIA 4;"
+        "00000000000\n"
     )
     (raw_dir / "dados_2010@20261101.csv").write_text(csv_era1, encoding="latin-1")
 
@@ -60,7 +61,8 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     # Era 3 (2024+): SNAKE_UPPER with CD_ENTIDADE_CAPES
     csv_era3 = (
         "AN_BASE;CD_PROGRAMA;CD_ENTIDADE_CAPES;NM_AUTOR;NM_PRODUCAO;DS_ABSTRACT\n"
-        "2024;33001010001P1;10001;ANA SOUZA;INTELIGENCIA ARTIFICIAL;RESUMO EXPANDIDO\n"
+        "2024;33001010001P1;10001;PESSOA FICTICIA 5;INTELIGENCIA ARTIFICIAL;"
+        "RESUMO EXPANDIDO\n"
     )
     zip_era3 = raw_dir / "br-capes-btd-2024@20261101.zip"
     with zipfile.ZipFile(zip_era3, "w") as zf:
@@ -90,7 +92,7 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     assert "titulo" in df_2010.columns
     assert "nome_orientador_1" in df_2010.columns
     assert "cpf_discente" in df_2010.columns
-    assert df_2010["nome_discente"][0] == "JOAO SILVA"
+    assert df_2010["nome_discente"][0] == "PESSOA FICTICIA 3"
 
     df_2018 = pl.read_parquet(list(p_2018.glob("*.parquet"))[0])
     assert "ano_base" in df_2018.columns
@@ -105,7 +107,7 @@ def test_convert_teses_three_eras(tmp_path: Path) -> None:
     assert "nome_discente" in df_2024.columns
     assert "titulo" in df_2024.columns
     assert "resumo_ingles" in df_2024.columns
-    assert df_2024["nome_discente"][0] == "ANA SOUZA"
+    assert df_2024["nome_discente"][0] == "PESSOA FICTICIA 5"
 
 
 def test_convert_programas_and_cursos(tmp_path: Path) -> None:
@@ -154,7 +156,8 @@ def test_convert_teses_utf8_encoding(tmp_path: Path) -> None:
 
     csv_utf8 = (
         "AN_BASE;CD_PROGRAMA;NM_AUTOR;NM_PRODUCAO;NM_ORIENTADOR\n"
-        "2024;33001P1;JOSÉ ANTÔNIO DA CONCEIÇÃO;AVALIAÇÃO DE DADOS;MARIA CLÁUDIA\n"
+        "2024;33001P1;PESSOA FICTICIA 6 DA CONCEIÇÃO;AVALIAÇÃO DE DADOS;"
+        "PESSOA FICTICIA 7 CLÁUDIA\n"
     )
     (raw_dir / "br-capes-btd-2024@20261101.csv").write_text(csv_utf8, encoding="utf-8")
 
@@ -164,7 +167,7 @@ def test_convert_teses_utf8_encoding(tmp_path: Path) -> None:
 
     p = lake_dir / "capes" / "teses" / "ano=2024"
     df = pl.read_parquet(list(p.glob("*.parquet"))[0])
-    assert df["nome_discente"][0] == "JOSÉ ANTÔNIO DA CONCEIÇÃO"
+    assert df["nome_discente"][0] == "PESSOA FICTICIA 6 DA CONCEIÇÃO"
     assert df["titulo"][0] == "AVALIAÇÃO DE DADOS"
 
 
@@ -291,13 +294,13 @@ def test_latin1_csv_decodes_without_replacement_char(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw" / "teses"
     raw_dir.mkdir(parents=True)
     (raw_dir / "br-capes-btd-2020@20261101.csv").write_bytes(
-        "AN_BASE;NM_AUTOR\n2020;JOÃO AÇÃO\n".encode("latin-1")
+        "AN_BASE;NM_AUTOR\n2020;PESSOA FICTICIA AÇÃO\n".encode("latin-1")
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert not res.errors
     p = tmp_path / "lake" / "capes" / "teses" / "ano=2020"
     df = pl.read_parquet(next(p.glob("*.parquet")))
-    assert df["nome_discente"][0] == "JOÃO AÇÃO"
+    assert df["nome_discente"][0] == "PESSOA FICTICIA AÇÃO"
 
 
 def test_reconversion_is_idempotent(tmp_path: Path) -> None:
@@ -317,14 +320,17 @@ def test_cp1252_com_bytes_indefinidos_nao_quebra(tmp_path: Path) -> None:
     o controle C1 de mesmo código: sem perda de linha e sem U+FFFD."""
     raw_dir = tmp_path / "raw" / "teses"
     raw_dir.mkdir(parents=True)
-    corpo = b"AN_BASE;NM_AUTOR\n1990;JO\xc3O \x8d\n1990;MARIA \x90 A\xc7O\n"
+    corpo = (
+        b"AN_BASE;NM_AUTOR\n1990;PESSOA FICTICIA \xc3 \x8d\n"
+        b"1990;PESSOA FICTICIA \x90 A\xc7O\n"
+    )
     (raw_dir / "teses_1990@20261101.csv").write_bytes(corpo)
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert not res.errors, res.errors
     ds = tmp_path / "lake" / "capes" / "teses"
     assert _partitions(ds) == {"ano=1990": 2}
     df = pl.read_parquet(next((ds / "ano=1990").glob("*.parquet")))
-    assert df["nome_discente"][0].startswith("JOÃO ")
+    assert df["nome_discente"][0].startswith("PESSOA FICTICIA Ã ")
     assert not any("�" in v for v in df["nome_discente"])
 
 
@@ -332,7 +338,7 @@ def test_teses_sem_coluna_de_ano_usa_ano_do_nome(tmp_path: Path) -> None:
     raw_dir = tmp_path / "raw" / "teses"
     raw_dir.mkdir(parents=True)
     (raw_dir / "teses_1992@20261101.csv").write_bytes(
-        b"NM_AUTOR;DS_RESUMO\nJO\xc3O;texto \x8d\n"
+        b"NM_AUTOR;DS_RESUMO\nPESSOA FICTICIA \xc3;texto \x8d\n"
     )
     res = converter.convert(raw_dir.parent, tmp_path / "lake")
     assert not res.errors, res.errors
