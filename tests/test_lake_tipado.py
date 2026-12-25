@@ -127,6 +127,29 @@ _BOLSISTA = {
     "CD_MOEDA": "R$",
 }
 
+# Contratos da CAPES: oito colunas em todas as edições, nove (com CD_MOEDA) em 2021 e
+# 2022. O que muda de uma edição para outra é a forma dos valores.
+CONTRATOS = (
+    "NR_CNPJ;NM_EMPRESA;NR_CONTRATO;AN_INICIO_VIGENCIA;AN_FIM_VIGENCIA;AN_CONTRATO;"
+    "VL_CONTRATO;TP_CONTRATO"
+).split(";")
+CONTRATOS_2021 = [
+    *CONTRATOS[:6],
+    "CD_MOEDA",
+    *CONTRATOS[6:],
+]
+_EMPRESA = {
+    "NR_CNPJ": "00.000.000/0001-00",
+    "NM_EMPRESA": "EMPRESA FICTICIA DO EXEMPLO LTDA",
+    "NR_CONTRATO": "01/2013",
+}
+
+# Licitações da CAPES: um só layout (nove colunas) nas duas edições publicadas.
+LICITACOES = (
+    "DT_PUBLICACAO;ID_CONTRATACAO_PNCP;ST_INFORMACAO;OG_CONTRATACAO;UG;MD_LICITACAO;"
+    "VL_ESTIMADO;VL_TOTAL;ST_COMPRA"
+).split(";")
+
 
 @dataclass(frozen=True)
 class Case:
@@ -505,6 +528,123 @@ CASES = (
         },
         nulls=(),
     ),
+    Case(
+        key="contratos_2013",
+        dataset_id="contratos",
+        file_name="contratos_2013@20180329.csv",
+        header=CONTRATOS,
+        values={
+            **_EMPRESA,
+            "NR_CONTRATO": "00001/2013",
+            "AN_INICIO_VIGENCIA": "01JAN2013",
+            "AN_FIM_VIGENCIA": "31/12/2013",
+            "AN_CONTRATO": "2013",
+            "VL_CONTRATO": "$12,345.67",
+            "TP_CONTRATO": "TERMO ADITIVO",
+        },
+        schema={
+            "ano_contrato": "int32",
+            "inicio_vigencia": "string",
+            "valor_contrato": "decimal128(18, 2)",
+        },
+        first_row={
+            "ano_contrato": 2013,
+            "numero_contrato": "00001/2013",
+            "inicio_vigencia": "01JAN2013",  # data ambígua em outras eras: texto
+            "fim_vigencia": "31/12/2013",
+            "valor_contrato": Decimal("12345.67"),  # $ e vírgula de milhar saem
+            "tipo_contrato": "TERMO ADITIVO",
+        },
+        nulls=("moeda",),
+    ),
+    Case(
+        key="contratos_2017",
+        dataset_id="contratos",
+        file_name="contratos_2017@20210519.csv",
+        header=CONTRATOS,
+        values={
+            **_EMPRESA,
+            "AN_INICIO_VIGENCIA": "1/3/2017",
+            "AN_FIM_VIGENCIA": " 24/03/2018",  # com espaço antes, como na fonte
+            "AN_CONTRATO": "2017",
+            "VL_CONTRATO": "$1,234,567.89",
+            "TP_CONTRATO": "Serviços",
+        },
+        schema={"fim_vigencia": "string", "valor_contrato": "decimal128(18, 2)"},
+        first_row={
+            "inicio_vigencia": "1/3/2017",
+            "fim_vigencia": "24/03/2018",  # o espaço das pontas sai
+            "valor_contrato": Decimal("1234567.89"),
+            "tipo_contrato": "Serviços",
+        },
+        nulls=("moeda",),
+    ),
+    Case(
+        key="contratos_2021",
+        dataset_id="contratos",
+        file_name="contratos_2021@20231005.csv",
+        header=CONTRATOS_2021,
+        values={
+            **_EMPRESA,
+            "NR_CNPJ": "Instituição estrangeira",
+            "AN_INICIO_VIGENCIA": "2/1/2021",
+            "AN_FIM_VIGENCIA": "2/1/2022",
+            "AN_CONTRATO": "2021",
+            "CD_MOEDA": "USD",
+            "VL_CONTRATO": "1577950.4",
+            "TP_CONTRATO": "Portal de Periódicos da CAPES",
+        },
+        schema={"moeda": "string", "valor_contrato": "decimal128(18, 2)"},
+        first_row={
+            "cnpj_empresa": "Instituição estrangeira",
+            "moeda": "USD",
+            "valor_contrato": Decimal("1577950.40"),
+        },
+        nulls=(),
+    ),
+    Case(
+        key="contratos_2023",
+        dataset_id="contratos",
+        file_name="contratos_2023@20251007.csv",
+        header=CONTRATOS,
+        values={
+            **_EMPRESA,
+            "NR_CNPJ": "EX0000000",
+            "AN_INICIO_VIGENCIA": "2023",
+            "AN_FIM_VIGENCIA": "2024",
+            "AN_CONTRATO": "2023",
+            "VL_CONTRATO": "8615294.08",
+            "TP_CONTRATO": "Administrativo",
+        },
+        schema={"ano_contrato": "int32", "cnpj_empresa": "string"},
+        first_row={
+            "cnpj_empresa": "EX0000000",
+            "inicio_vigencia": "2023",  # só o ano, mas ainda texto
+            "fim_vigencia": "2024",
+            "valor_contrato": Decimal("8615294.08"),
+        },
+        nulls=("moeda",),
+    ),
+    Case(
+        key="contratos_2025",
+        dataset_id="contratos",
+        file_name="contratos_2025@20261026.csv",
+        header=CONTRATOS,
+        values={
+            **_EMPRESA,
+            "AN_INICIO_VIGENCIA": "2025",
+            "AN_FIM_VIGENCIA": "Indeterminado",
+            "AN_CONTRATO": "2025",
+            "VL_CONTRATO": " R$ 12.345,67",
+            "TP_CONTRATO": "Administrativo",
+        },
+        schema={"valor_contrato": "decimal128(18, 2)"},
+        first_row={
+            "fim_vigencia": "Indeterminado",
+            "valor_contrato": Decimal("12345.67"),  # formato brasileiro com R$
+        },
+        nulls=("moeda",),
+    ),
 )
 CASE_IDS = [c.key for c in CASES]
 
@@ -513,7 +653,7 @@ CASE_IDS = [c.key for c in CASES]
 VERSAO_DO_CONTRATO = {"teses": 2, "programas": 2, "cursos": 2}
 # Colunas decimais cujo separador o contrato não fixa, porque a fonte mistura as duas
 # formas na mesma coluna (o motor reconhece pela forma do número).
-SEPARADOR_AUTOMATICO: set[tuple[str, str]] = set()
+SEPARADOR_AUTOMATICO: set[tuple[str, str]] = {("contratos", "valor_contrato")}
 
 
 def _convert(tmp_path: Path, case: Case, *, csv: str | None = None):
@@ -555,7 +695,7 @@ def _nomes_do_cabecalho(dataset_id: str, header: list[str]) -> list[str]:
 
 def test_cases_cover_every_dataset_and_era() -> None:
     assert {c.dataset_id for c in CASES} == set(DATASETS)
-    assert len(CASES) == 6 + 4
+    assert len(CASES) == 6 + 4 + 5
 
 
 @pytest.mark.parametrize("dataset_id", DATASETS)

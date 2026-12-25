@@ -227,3 +227,135 @@ def test_inventario_declara_o_dataset_da_pasta(tmp_path: Path) -> None:
     assert plano.path == caminho
     assert (plano.dataset, plano.skip_reason) == ("bolsistas-uab", None)
     assert "bolsistas-uab" in converter.datasets()
+
+
+# --- contratos ------------------------------------------------------------------------
+
+CONTRATOS_H = [
+    "NR_CNPJ",
+    "NM_EMPRESA",
+    "NR_CONTRATO",
+    "AN_INICIO_VIGENCIA",
+    "AN_FIM_VIGENCIA",
+    "AN_CONTRATO",
+    "VL_CONTRATO",
+    "TP_CONTRATO",
+]
+
+
+def _contrato(n: int, ano: str, valor: str, **over: str) -> str:
+    base = {
+        "NR_CNPJ": "00.000.000/0001-00",
+        "NM_EMPRESA": f"EMPRESA FICTICIA {n} LTDA",
+        "NR_CONTRATO": f"{n:02d}/{ano}",
+        "AN_INICIO_VIGENCIA": "1/3/2025",
+        "AN_FIM_VIGENCIA": " 01/03/2026",
+        "AN_CONTRATO": ano,
+        "VL_CONTRATO": valor,
+        "TP_CONTRATO": "Administrativo",
+        **over,
+    }
+    return _linha(CONTRATOS_H, **base)
+
+
+def test_contratos_virada_de_ano_e_anos_antigos_no_mesmo_arquivo(
+    tmp_path: Path,
+) -> None:
+    """A partição é o ano do contrato, não o do nome do arquivo."""
+    linhas = [
+        ";".join(CONTRATOS_H),
+        _contrato(1, "2012", "100"),
+        _contrato(2, "2013", "200"),
+        _contrato(3, "2013", "300"),
+    ]
+    _gravar(tmp_path / "raw", "contratos", "contratos_2013@20180329.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    base = tmp_path / "lake" / SOURCE_ID / "contratos"
+    assert sorted(p.name for p in base.glob("ano=*")) == ["ano=2012", "ano=2013"]
+    assert check_dataset(base) == []
+
+
+def test_contratos_valor_em_tres_formas_na_mesma_coluna(tmp_path: Path) -> None:
+    """``R$ 1.234,56``, ``R$ 1,234.56`` e ``$1,234.56`` vêm de edições e linhas
+    diferentes e dão o mesmo número; o motor lê pela forma."""
+    linhas = [
+        ";".join(CONTRATOS_H),
+        _contrato(1, "2025", " R$ 1.234,56"),
+        _contrato(2, "2025", " R$ 1,234.56"),
+        _contrato(3, "2025", "$1,234.56"),
+        _contrato(4, "2025", "1234.56"),
+        _contrato(5, "2025", "1234"),
+    ]
+    _gravar(tmp_path / "raw", "contratos", "contratos_2025@20261026.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    valores = _ler(tmp_path / "lake", "contratos")["valor_contrato"].to_list()
+    assert valores == [Decimal("1234.56")] * 4 + [Decimal("1234.00")]
+
+
+def test_contratos_datas_de_vigencia_ficam_como_a_fonte_publica(tmp_path: Path) -> None:
+    """Dia e mês em ordem que muda de linha para linha: nada é convertido a data."""
+    linhas = [
+        ";".join(CONTRATOS_H),
+        _contrato(1, "2018", "1", AN_INICIO_VIGENCIA="1/3/2018"),
+        _contrato(2, "2018", "1", AN_INICIO_VIGENCIA="3/1/2018"),
+        _contrato(3, "2018", "1", AN_INICIO_VIGENCIA="24/03/2018"),
+        _contrato(4, "2018", "1", AN_INICIO_VIGENCIA="03/24/2018"),
+        _contrato(5, "2018", "1", AN_INICIO_VIGENCIA="01JAN2018"),
+        _contrato(6, "2018", "1", AN_INICIO_VIGENCIA="", AN_FIM_VIGENCIA=""),
+    ]
+    _gravar(tmp_path / "raw", "contratos", "contratos_2017@20210519.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    dados = _ler(tmp_path / "lake", "contratos")
+    assert dados["inicio_vigencia"].to_list() == [
+        "1/3/2018",
+        "3/1/2018",
+        "24/03/2018",
+        "03/24/2018",
+        "01JAN2018",
+        None,
+    ]
+    assert dados["fim_vigencia"].to_list() == ["01/03/2026"] * 5 + [None]
+    assert dados["inicio_vigencia"].dtype == pl.String
+
+
+def test_contratos_valor_ambiguo_derruba_o_arquivo_em_vez_de_adivinhar(
+    tmp_path: Path,
+) -> None:
+    """``R$ 1.234`` (mil duzentos e trinta e quatro reais, ou 1,234?) tem mais de duas
+    casas se lido como decimal: a conversão falha e diz qual valor."""
+    linhas = [";".join(CONTRATOS_H), _contrato(1, "2025", " R$ 1.234")]
+    _gravar(tmp_path / "raw", "contratos", "contratos_2025@20261026.csv", linhas)
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.converted == 0
+    assert "valor_contrato" in res.errors[0]
+
+
+def test_contratos_arquivo_em_windows_1252_com_cnpj_estrangeiro(
+    tmp_path: Path,
+) -> None:
+    linhas = [
+        ";".join(CONTRATOS_H),
+        _contrato(1, "2021", "10", NR_CNPJ="Instituição estrangeira"),
+        _contrato(2, "2021", "10", TP_CONTRATO="Mão de Obra"),
+    ]
+    _gravar(
+        tmp_path / "raw", "contratos", "contratos_2021@20231005.csv", linhas, "cp1252"
+    )
+
+    res = converter.convert(tmp_path / "raw", tmp_path / "lake")
+
+    assert res.errors == []
+    dados = _ler(tmp_path / "lake", "contratos")
+    assert dados["cnpj_empresa"].to_list()[0] == "Instituição estrangeira"
+    assert dados["tipo_contrato"].to_list()[1] == "Mão de Obra"

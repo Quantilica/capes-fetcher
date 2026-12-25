@@ -1,0 +1,83 @@
+{
+  "fonte": "capes",
+  "dataset": "contratos",
+  "gerado_em": "2026-12-25T14:31:35+00:00",
+  "particoes": [
+    "ano"
+  ],
+  "colunas": [
+    {
+      "nome": "ano_contrato",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "numero_contrato",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "cnpj_empresa",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "nome_empresa",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "inicio_vigencia",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "fim_vigencia",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "valor_contrato",
+      "tipos": [
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "tipo_contrato",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2010",
+      "periodo_fim": "2025"
+    },
+    {
+      "nome": "moeda",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2020",
+      "periodo_fim": "2022"
+    }
+  ],
+  "arquivos": 17
+}
