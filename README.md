@@ -100,7 +100,7 @@ viraram nulo por falha de conversão (`quantilica.cast_nulls`).
   fica é o primeiro arquivo na ordem dos caminhos, não necessariamente o mais novo, e o recusado
   perde também as linhas que não se repetem: retire do bruto a edição que não vale e reconverta.
 - Mudar o contrato (versão ou conteúdo) faz o próximo `convert` reconverter os arquivos,
-  sem `--force`; um lake gerado por versões anteriores é reconvertido na primeira rodada.
+  sem `--force`; um lake gerado por versões anteriores é reconvertido na primeira execução do `convert`.
 
 ## Cobertura do catálogo
 
@@ -155,7 +155,7 @@ como erro, com a mesma regra de saída (com e sem `--force`, com e sem `--dry-ru
 JSON diz `partial`, não `failed`. Os grupos de lista fixa (teses, programas e cursos) seguem
 falhando alto.
 
-**Custo de uma rodada.** Listar o que baixar de todos os grupos que baixam (`sync` ou `check` sem grupo) faz 14 chamadas ao CKAN: um `package_search` por tema descoberto (4: bolsistas da UAB, ofertas da UAB, contratos e licitações) e um `package_show` por pacote de lista fixa (10: 4 de teses, 3 de programas e 3 de cursos). O ProEB reaproveita o pacote que a busca de bolsistas da UAB já trouxe; pedido sozinho, ele faz um `package_show`. Cada arquivo ainda leva um `HEAD` de frescor. Na primeira rodada os cinco datasets novos baixam cerca de 288 MB (os 33 arquivos, dos quais 277 MB são os 12 de bolsistas da UAB); as seguintes só baixam o que mudou na fonte.
+**Custo de uma execução.** Listar o que baixar de todos os grupos que baixam (`sync` ou `check` sem grupo) faz 14 chamadas ao CKAN: um `package_search` por tema descoberto (4: bolsistas da UAB, ofertas da UAB, contratos e licitações) e um `package_show` por pacote de lista fixa (10: 4 de teses, 3 de programas e 3 de cursos). O ProEB reaproveita o pacote que a busca de bolsistas da UAB já trouxe; pedido sozinho, ele faz um `package_show`. Cada arquivo ainda leva um `HEAD` de frescor. Na primeira execução os cinco datasets novos baixam cerca de 288 MB (os 33 arquivos, dos quais 277 MB são os 12 de bolsistas da UAB); as seguintes só baixam o que mudou na fonte.
 
 ## Rede: IPv4 por padrão
 
