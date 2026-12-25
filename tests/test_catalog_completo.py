@@ -12,6 +12,7 @@ from capes_fetcher.catalog import (
     GROUP_ALIASES,
     GROUPS,
     MACRO_ALIASES,
+    TEMAS,
     catalog_rows,
     expand_group,
     list_datasets,
@@ -32,23 +33,25 @@ def test_catalogo_cobre_todos_os_pacotes_do_package_list() -> None:
     assert set(CATALOG) == set(names)
 
 
-def test_28_temas_em_11_grupos() -> None:
+def test_28_temas_em_14_grupos() -> None:
     assert len({pkg.tema for pkg in CATALOG.values()}) == 28
-    assert len(GROUPS) == 11
+    assert len(GROUPS) == 14
     for group in GROUPS:
         assert catalog_rows(group), group
 
 
-def test_tier_r1_e_o_das_constantes() -> None:
+def test_tier_r1_e_o_das_constantes_mais_os_temas_descobertos() -> None:
     r1 = {r["slug"] for r in catalog_rows(tier="r1")}
-    assert r1 == set(TESES_PACKAGES + PROGRAMAS_PACKAGES + CURSOS_PACKAGES)
-    assert len(r1) == 10
+    das_constantes = set(TESES_PACKAGES + PROGRAMAS_PACKAGES + CURSOS_PACKAGES)
+    dos_temas = {pkg.slug for pkg in CATALOG.values() if pkg.group in TEMAS}
+    assert r1 == das_constantes | dos_temas
+    assert (len(das_constantes), len(dos_temas), len(r1)) == (10, 9, 19)
     assert CATALOG[TESES_PACKAGES[0]].group == "teses"
 
 
 def test_grupos_so_listados_nao_baixam(monkeypatch: pytest.MonkeyPatch) -> None:
     """Grupos sem R1 devolvem lista vazia no list (sem tocar a rede)."""
-    for group in ("pessoas", "bolsas", "gestao", "periodicos"):
+    for group in ("pessoas", "bolsas", "gestao", "fomento", "periodicos"):
         assert list_datasets(group) == []
 
 
@@ -92,22 +95,22 @@ def test_mudancas_de_2026_12_25() -> None:
     """Três pacotes da era 2023-a-2025, cada um como edição nova do que já existe."""
     novos = {
         "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab": (
-            "fomento",
+            "bolsistas-uab",
             "2021-a-2022-bolsistas-da-universidade-aberta-do-brasil-uab",
             3,
         ),
         "2023-a-2025-contratos-realizados-pela-capes": (
-            "gestao",
+            "contratos",
             "2021-a-2022-contratos-realizados-pela-capes",
             2,
         ),
-        "2023-a-2025-licitacoes-da-capes": ("gestao", None, 2),
+        "2023-a-2025-licitacoes-da-capes": ("licitacoes", None, 2),
     }
     for slug, (group, era_anterior, n_csv) in novos.items():
         pkg = CATALOG[slug]
         assert (pkg.group, pkg.tier, pkg.n_csv, pkg.n_xlsx) == (
             group,
-            "listed",
+            "r1",
             n_csv,
             n_csv,
         )

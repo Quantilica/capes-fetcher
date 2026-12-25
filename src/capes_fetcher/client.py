@@ -80,6 +80,13 @@ class CapesClient:
         """Search CAPES CKAN packages."""
         return list(self.ckan.iter_packages(q=q, rows=rows))
 
+    def packages_of_tema(self, tema: str, rows: int = 100) -> list[dict[str, Any]]:
+        """Pacotes de um tema (grupo CKAN), com os recursos, numa só consulta.
+
+        Uma era nova do tema aparece aqui sem que ninguém a liste antes.
+        """
+        return list(self.ckan.iter_packages(fq=f"groups:{tema}", rows=rows))
+
     def pick_package_resources(
         self,
         package: dict[str, Any],

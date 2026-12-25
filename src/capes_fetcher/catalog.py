@@ -8,10 +8,17 @@ conhecer a URL real do recurso e o ano a que ele se refere.
 O catálogo é em duas camadas, com um módulo ``catalog_<dominio>.py`` por grupo
 (``CATALOG`` traz os 91 pacotes do CKAN, fatias por era dos 28 temas do portal):
 
-- ``tier="r1"``: baixa hoje (teses, programas e cursos); é o que
-  :func:`list_datasets` expande;
+- ``tier="r1"``: baixa hoje (teses, programas, cursos, bolsistas da UAB, contratos e
+  licitações); é o que :func:`list_datasets` expande;
 - ``tier="listed"``: catalogado, com download em release futura; visível em
   :func:`catalog_rows` e no comando ``catalogo``.
+
+Teses, programas e cursos têm a lista de pacotes em :mod:`capes_fetcher.constants`.
+Bolsistas da UAB, contratos e licitações são **descobertos pelo tema**: uma consulta
+ao CKAN (``package_search`` no grupo do tema) devolve todas as eras publicadas, e uma
+era nova que a CAPES acrescente entra na coleta sem mudar o código nem o ano de
+nenhuma constante. O catálogo estático dos três serve ao ``catalogo`` e ao
+``discover``.
 
 O catálogo web de teses (``catalogodeteses.capes.gov.br``) só aceita POST com
 20 registros por página e não serve para coleta em massa: fica fora.
@@ -19,16 +26,23 @@ O catálogo web de teses (``catalogodeteses.capes.gov.br``) só aceita POST com
 
 from __future__ import annotations
 
+import logging
 import re
 import unicodedata
+from collections.abc import Iterable
 from typing import Any
+
+from quantilica.core.exceptions import CkanError
 
 from . import (
     catalog_bolsas,
+    catalog_bolsistas_uab,
+    catalog_contratos,
     catalog_cursos,
     catalog_fomento,
     catalog_formacao_professores,
     catalog_gestao,
+    catalog_licitacoes,
     catalog_periodicos,
     catalog_pessoas,
     catalog_producao,
@@ -45,11 +59,15 @@ __all__ = [
     "GROUP_ALIASES",
     "MACRO_ALIASES",
     "CATALOG",
+    "TEMAS",
+    "FORA_DO_CONJUNTO",
     "CapesPackage",
     "catalog_rows",
     "expand_group",
     "list_datasets",
 ]
+
+logger = logging.getLogger(__name__)
 
 _MODULES = [
     catalog_teses,
@@ -63,11 +81,26 @@ _MODULES = [
     catalog_fomento,
     catalog_periodicos,
     catalog_gestao,
+    catalog_bolsistas_uab,
+    catalog_contratos,
+    catalog_licitacoes,
 ]
 
 # slug do pacote -> descritor, de todos os pacotes catalogados (R1 e listados).
 CATALOG: dict[str, CapesPackage] = {
     pkg.slug: pkg for mod in _MODULES for pkg in mod.PACKAGES
+}
+
+# Grupos de coleta descoberta pelo tema: grupo (= dataset) -> grupo CKAN do tema.
+TEMAS: dict[str, str] = {
+    mod.GROUP: mod.TEMA
+    for mod in (catalog_bolsistas_uab, catalog_contratos, catalog_licitacoes)
+}
+
+# Grupo -> (trecho do nome do arquivo, motivo) dos recursos que o pacote publica e
+# que são de outro conjunto de dados; ficam fora da coleta, com aviso.
+FORA_DO_CONJUNTO: dict[str, tuple[tuple[str, str], ...]] = {
+    catalog_bolsistas_uab.GROUP: catalog_bolsistas_uab.FORA_DO_CONJUNTO,
 }
 
 _CACHE: dict[str, list[dict[str, Any]]] = {}
@@ -109,21 +142,41 @@ def _resource_ext(url: str, fmt: str) -> str:
     return fmt.lower()
 
 
-def _entries_for_group(
-    group: str, base_id: str, packages: list[str]
+def _fora_do_conjunto(group: str, url: str) -> str | None:
+    """Motivo de o recurso não pertencer ao conjunto do grupo, ou ``None``."""
+    filename = url.rsplit("/", 1)[-1].split("?", 1)[0].lower()
+    for trecho, motivo in FORA_DO_CONJUNTO.get(group, ()):
+        if trecho in filename:
+            return motivo
+    return None
+
+
+def _entries_from_packages(
+    client: CapesClient,
+    group: str,
+    base_id: str,
+    packages: Iterable[tuple[str, dict[str, Any]]],
 ) -> list[dict[str, Any]]:
-    """Expande os pacotes CKAN em uma entrada por recurso CSV/ZIP."""
-    client = CapesClient()
+    """Expande pacotes CKAN (``(slug, pacote)``) em uma entrada por recurso CSV/ZIP."""
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for package_slug in packages:
-        package = client.package_show(package_slug)
+    for package_slug, package in packages:
         for resource in client.pick_package_resources(package):
             fmt = str(resource.get("format") or "").strip().upper()
             if fmt not in _FORMATOS:
                 continue
             url = str(resource.get("url") or "")
             if not url:
+                continue
+            motivo = _fora_do_conjunto(group, url)
+            if motivo:
+                logger.warning(
+                    "pacote %s: recurso %s fora da coleta de %s: %s",
+                    package_slug,
+                    url.rsplit("/", 1)[-1],
+                    group,
+                    motivo,
+                )
                 continue
             name = str(resource.get("name") or resource.get("id") or package_slug)
             year = _resource_year(name, url)
@@ -158,6 +211,51 @@ def _entries_for_group(
     return entries
 
 
+def _entries_for_group(
+    group: str, base_id: str, packages: list[str]
+) -> list[dict[str, Any]]:
+    """Expande uma lista fixa de pacotes (``package_show`` de cada um)."""
+    client = CapesClient()
+    return _entries_from_packages(
+        client,
+        group,
+        base_id,
+        ((slug, client.package_show(slug)) for slug in packages),
+    )
+
+
+def _era_key(package: dict[str, Any]) -> tuple[int, str]:
+    """Ordem estável das eras de um tema: pelo primeiro ano do nome, depois o nome."""
+    name = str(package.get("name") or "")
+    match = _YEAR_RE.search(name)
+    return (int(match.group(0)) if match else 9999, name)
+
+
+def _entries_for_tema(group: str, tema: str) -> list[dict[str, Any]]:
+    """Expande todas as eras publicadas de um tema (uma consulta ao CKAN).
+
+    Raises:
+        CkanError: O tema não devolveu nenhum pacote (portal fora do ar ou tema
+            renomeado): vira erro, nunca uma coleta vazia.
+    """
+    client = CapesClient()
+    found = sorted(client.packages_of_tema(tema), key=_era_key)
+    if not found:
+        raise CkanError(f"o tema {tema!r} não devolveu nenhum pacote no CKAN da CAPES")
+    names = {str(p.get("name")) for p in found}
+    for slug in sorted(pkg for pkg in CATALOG if CATALOG[pkg].group == group):
+        if slug not in names:
+            logger.warning(
+                "pacote %s do catálogo não está mais no tema %s do CKAN; o que já "
+                "foi baixado fica no bruto",
+                slug,
+                tema,
+            )
+    return _entries_from_packages(
+        client, group, group, ((str(p.get("name")), p) for p in found)
+    )
+
+
 def _group_entries(group: str) -> list[dict[str, Any]]:
     """Entries do grupo, com cache por processo."""
     if group in _CACHE:
@@ -168,6 +266,8 @@ def _group_entries(group: str) -> list[dict[str, Any]]:
         entries = _entries_for_group("programas", "programas", PROGRAMAS_PACKAGES)
     elif group == "cursos":
         entries = _entries_for_group("cursos", "cursos", CURSOS_PACKAGES)
+    elif group in TEMAS:
+        entries = _entries_for_tema(group, TEMAS[group])
     elif group in GROUPS:
         entries = []  # só pacotes listados (download em release futura)
     else:
@@ -190,8 +290,13 @@ MACRO_ALIASES: dict[str, list[str]] = {
         "producao",
         "projetos",
     ],
-    "bolsas-e-fomento": ["bolsas", "formacao-professores", "fomento"],
-    "institucional": ["periodicos", "gestao"],
+    "bolsas-e-fomento": [
+        "bolsas",
+        "formacao-professores",
+        "fomento",
+        "bolsistas-uab",
+    ],
+    "institucional": ["periodicos", "gestao", "contratos", "licitacoes"],
 }
 
 GROUP_ALIASES: dict[str, list[str]] = {
@@ -223,10 +328,11 @@ def expand_group(key: str) -> list[str]:
 
 
 def list_datasets(group: str | None = None) -> list[dict[str, Any]]:
-    """Lista recursos reais dos pacotes CKAN R1 (teses, programas, cursos).
+    """Lista recursos reais dos pacotes CKAN R1.
 
-    Só o tier ``r1`` baixa hoje; os demais pacotes aparecem em
-    :func:`catalog_rows`.
+    Teses, programas e cursos vêm da lista fixa de pacotes; bolsistas da UAB,
+    contratos e licitações, de todas as eras do tema no CKAN. Só o tier ``r1``
+    baixa hoje; os demais pacotes aparecem em :func:`catalog_rows`.
     """
     groups = list(GROUPS) if group is None else expand_group(group)
     entries: list[dict[str, Any]] = []
