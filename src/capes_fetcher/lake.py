@@ -2,8 +2,8 @@
 
 Each raw CSV (alone or inside a ZIP) lands in ``<lake>/capes/<dataset_id>/ano=<ano>/``,
 one Parquet per member and year; the dataset is the first-level folder of the raw tree
-(``teses``, ``programas`` or ``cursos``) and the year comes from the year column of each
-row (``ano_base``).
+(see ``DATASETS``) and the year comes from the year column of each row (``COLUNA_ANO``:
+``ano_base`` and its equivalents in the datasets that have another year column).
 
 The Parquet is typed (``quantilica.schema_version`` 2). Each dataset has a column
 contract, packaged as ``contratos/<dataset_id>.columns.toml`` and read by
@@ -61,9 +61,14 @@ CONTRACTS_PACKAGE = "capes_fetcher"
 CONTRACTS_DIR = "contratos"
 CONTRACT_SUFFIX = ".columns.toml"
 
-# Nome, no contrato, da coluna do ano-base: em qualquer dataset ela define a particao
-# ``ano`` (o nome na fonte muda por era: ``AnoBase``, ``AN_BASE``).
+# Nome, no contrato, da coluna cujo ano define a particao ``ano`` de cada dataset (o
+# nome na fonte muda por era: ``AnoBase``, ``AN_BASE``).
 ANO_BASE = "ano_base"
+COLUNA_ANO = {
+    "teses": ANO_BASE,
+    "programas": ANO_BASE,
+    "cursos": ANO_BASE,
+}
 
 
 @cache
@@ -90,12 +95,13 @@ def contrato(dataset_id: str) -> DataContract:
 
 
 def _coluna_ano(columns: Sequence[str], dataset_id: str) -> str | None:
-    """Coluna do CSV que traz o ano-base, pelos nomes na fonte do contrato.
+    """Coluna do CSV que traz o ano de ``dataset_id``, pelos nomes na fonte do contrato.
 
     O casamento ignora caixa, acento e pontuacao, como o do motor; ``None`` quando o
     arquivo nao tem a coluna (o ano vem do nome do arquivo).
     """
-    campo = next(f for f in contrato(dataset_id).fields if f.name == ANO_BASE)
+    nome = COLUNA_ANO[dataset_id]
+    campo = next(f for f in contrato(dataset_id).fields if f.name == nome)
     nomes = {fold_name(n) for n in campo.source_names}
     return next((c for c in columns if fold_name(c) in nomes), None)
 
@@ -257,8 +263,8 @@ def _gemeos(arquivos: Sequence[Path], raiz: Path) -> set[Path]:
 
 
 def _dataset_da_pasta(raiz: Path, arquivo: Path) -> str | None:
-    """Dataset de um bruto: a pasta de 1o nivel de ``raiz`` (``teses``, ``programas``
-    ou ``cursos``). Arquivo na raiz ou em outra pasta nao tem dataset (``None``).
+    """Dataset de um bruto: a pasta de 1o nivel de ``raiz`` (uma de ``DATASETS``).
+    Arquivo na raiz ou em outra pasta nao tem dataset (``None``).
 
     O nome do arquivo ou do membro do ZIP nao decide: ``recursos`` casaria ``curso``
     e ``discentes-dos-programas`` casaria ``programa``.
@@ -486,7 +492,7 @@ class CapesLakeConverter:
             descriptor = DatasetDescriptor(
                 source_id=self.source_id,
                 dataset_id=ds,
-                alias=ds,
+                alias=ds.replace("-", "_"),
                 partition_keys=["ano"],
                 partition_types=partition_types_for(["ano"]),
                 schema_version=SCHEMA_VERSION,
@@ -505,12 +511,14 @@ class CapesLakeConverter:
             for f in input_path.rglob("*")
             if f.is_file() and not f.name.endswith(".manifest.json")
         ]
-        # So as pastas de dataset (teses/, programas/, cursos/) alimentam o lake;
-        # o que esta na raiz ou em outra pasta e ignorado, com registro no log.
+        # So as pastas de dataset alimentam o lake; o que esta na raiz ou em outra
+        # pasta e ignorado, com registro no log.
+        pastas = ", ".join(f"{ds}/" for ds in DATASETS)
         for ignorado in _fora_do_lake(input_path, all_raw_files):
             logger.warning(
-                "CAPES %s: fora das pastas teses/, programas/ e cursos/; ignorado",
+                "CAPES %s: fora das pastas de dataset (%s); ignorado",
                 ignorado.relative_to(input_path).as_posix(),
+                pastas,
             )
         # Idem: o TypeVar de ``select_current`` resolve para ``PurePath``.
         active_files = cast(
