@@ -15,7 +15,7 @@ GROUP = "bolsistas-proeb"
 NAME = "Bolsistas do ProEB (mestrados profissionais em rede nacional)"
 # Onde o arquivo mora: pacote do CKAN e trecho do nome do arquivo que o identifica. O
 # pacote é de outro tema (bolsistas da UAB); se a CAPES mover ou renomear o arquivo, a
-# coleta falha com esta explicação e o ``discover`` acusa a origem ausente.
+# listagem do grupo falha com esta explicação e o ``discover`` acusa a origem ausente.
 ORIGEM_PACOTE = "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab"
 ORIGEM_ARQUIVO = "proeb"
 ORIGEM_NOTA = (

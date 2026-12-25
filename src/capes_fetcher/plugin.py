@@ -5,12 +5,15 @@ from __future__ import annotations
 import datetime as dt
 import email.utils
 import json
+import logging
 import os
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import typer
 from quantilica.cli.sdk import (
+    CheckPlan,
     CheckPlanItem,
     FetcherApp,
     default_client,
@@ -22,11 +25,14 @@ from quantilica.core.manifests import manifest_sidecar_path
 from quantilica.core.registry import FetcherInfo
 from quantilica.core.sync import FreshnessPolicy
 
-from .catalog import GROUP_ALIASES, GROUPS, catalog_rows, list_datasets
+from .catalog import GROUP_ALIASES, GROUPS, catalog_rows
+from .catalog import list_datasets as _list_datasets
+from .constants import CAPES_CKAN_URL
 from .network import apply_address_family
 from .storage import DataRepository
 
 console = get_console()
+logger = logging.getLogger(__name__)
 
 
 def _out(text: str) -> None:
@@ -140,7 +146,122 @@ def _build_client() -> HttpClient:
     return apply_address_family(client)
 
 
-fetcher = FetcherApp(
+# Motivo do item do plano de um grupo que não pôde ser listado (o do SDK do host).
+LISTING_ERROR_REASON = "listing-error"
+
+
+class CapesApp(FetcherApp):
+    """``FetcherApp`` da CAPES, com a falha de um grupo descoberto isolada.
+
+    Bolsistas da UAB, ofertas da UAB, contratos, licitações e ProEB descobrem o que
+    baixar numa consulta ao CKAN. Se essa consulta de um deles falha (portal em 503,
+    tema vazio, arquivo do ProEB renomeado), os outros grupos, em especial teses,
+    programas e cursos, seguem listados e baixados; o grupo que falhou fica visível:
+
+    - erro no log, com a causa, na hora da listagem;
+    - ``sync``: um erro ``descoberta:<grupo>`` com a causa soma-se aos do
+      ``download_datasets``, e o comando sai 3 (algo foi coletado) ou 1 (nada foi),
+      como em qualquer coleta parcial; um grupo pedido sozinho que falha sai 1 com a
+      causa;
+    - ``check``: um item ``skip-unavailable`` com motivo ``listing-error`` no plano,
+      que o ``sync --from-plan`` conta como erro.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        #: grupo -> causa da falha de descoberta vista ao listar os grupos pedidos.
+        self._falhas_descoberta: dict[str, str] = {}
+        self.list_datasets = self.listar_grupo
+
+    def listar_grupo(self, group: str) -> list[dict[str, Any]]:
+        """``list_datasets`` que anota, sem interromper, a falha de um grupo."""
+        falhas: dict[str, str] = {}
+        entries = _list_datasets(group, falhas=falhas)
+        self._falhas_descoberta.update(falhas)
+        return entries
+
+    def _falhas_pendentes(self) -> dict[str, str]:
+        """Entrega as falhas de descoberta anotadas e zera a memória."""
+        falhas, self._falhas_descoberta = self._falhas_descoberta, {}
+        return falhas
+
+    def download_datasets(
+        self,
+        entries: list[dict[str, Any]],
+        output_dir: Path,
+        workers: int = 4,
+        *,
+        force: bool = False,
+    ) -> tuple[int, int, list[tuple[str, str]]]:
+        """Baixa as entradas e soma aos erros as falhas de descoberta pendentes."""
+        falhas = self._falhas_pendentes()
+        downloaded, total, errors = super().download_datasets(
+            entries, output_dir, workers, force=force
+        )
+        erros = [
+            (f"descoberta:{grupo}", causa) for grupo, causa in sorted(falhas.items())
+        ]
+        return downloaded, total + len(erros), [*errors, *erros]
+
+    def _run_sync(self, recorder: Any, **kwargs: Any) -> None:
+        """Corpo do ``sync``; o ``--dry-run`` também sai 3 com um grupo que falhou.
+
+        Sem download não há ``download_datasets`` para somar o erro: o ``--dry-run``
+        lista o que os outros grupos baixariam e sai com o código de coleta parcial
+        (3), para que um agendador veja a falha de descoberta do mesmo jeito.
+        """
+        super()._run_sync(recorder, **kwargs)
+        if not kwargs.get("dry_run"):
+            return
+        falhas = self._falhas_pendentes()
+        if not falhas:
+            return
+        erros = [
+            (f"descoberta:{grupo}", causa) for grupo, causa in sorted(falhas.items())
+        ]
+        recorder.errors = [*(recorder.errors or []), *erros]
+        _out(f"{len(erros)} falha(s) de descoberta:")
+        for ident, causa in erros:
+            _out(f"  {ident}: {causa}")
+        raise typer.Exit(3)
+
+    def check_datasets(
+        self,
+        entries: list[dict[str, Any]],
+        output_dir: Path,
+        workers: int = 4,
+    ) -> CheckPlan:
+        """Verifica o frescor; o grupo que não pôde ser listado vira item do plano."""
+        falhas = self._falhas_pendentes()
+        plan = super().check_datasets(entries, output_dir, workers)
+        if not falhas:
+            return plan
+        itens = [
+            CheckPlanItem(
+                dataset=grupo,
+                id=f"descoberta:{grupo}",
+                url=f"{CAPES_CKAN_URL}/api/3/action/package_search",
+                partition=None,
+                local_path="",
+                remote_etag=None,
+                remote_last_modified=None,
+                remote_size=None,
+                local_exists=False,
+                action="skip-unavailable",
+                reason=LISTING_ERROR_REASON,
+                entry={
+                    "group": grupo,
+                    "id": f"descoberta:{grupo}",
+                    "url": f"{CAPES_CKAN_URL}/api/3/action/package_search",
+                    "error": causa,
+                },
+            )
+            for grupo, causa in sorted(falhas.items())
+        ]
+        return replace(plan, items=[*plan.items, *itens])
+
+
+fetcher = CapesApp(
     name="capes",
     help="Coletor e conversor Lake Hive de dados da pós-graduação e teses da CAPES",
     info=FetcherInfo(
@@ -154,7 +275,7 @@ fetcher = FetcherApp(
     ),
     groups_dict=GROUPS,
     aliases_dict=ALIASES,
-    list_datasets=list_datasets,
+    list_datasets=_list_datasets,
     path_builder=path_builder,
     default_output=Path("/data/capes"),
     client=_build_client(),

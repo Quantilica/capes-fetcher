@@ -23,7 +23,8 @@ nem o ano de nenhuma constante. O catálogo estático deles serve ao ``catalogo`
 O ProEB (``bolsistas-proeb``) não tem tema nem pacote próprio na fonte: o arquivo do
 ano-base 2025 é publicado dentro do pacote de bolsistas da UAB 2023 a 2025. O catálogo
 declara essa origem (``ORIGENS``: pacote e trecho do nome do arquivo); se o arquivo
-sumir do pacote, a coleta falha com a causa e o ``discover`` acusa a origem ausente.
+sumir do pacote, a listagem falha com a causa (que o plugin isola do resto da coleta)
+e o ``discover`` acusa a origem ausente.
 
 O catálogo web de teses (``catalogodeteses.capes.gov.br``) só aceita POST com
 20 registros por página e não serve para coleta em massa: fica fora.
@@ -114,7 +115,8 @@ TEMAS: dict[str, str] = {
 
 # Grupos de coleta apontada para um recurso: grupo (= dataset) -> (pacote do CKAN,
 # trecho do nome do arquivo). O recurso mora no pacote de outro tema, então o catálogo
-# o declara em vez de descobri-lo; sem o recurso no pacote, a coleta falha com a causa.
+# o declara em vez de descobri-lo; sem o recurso no pacote, a listagem do grupo falha
+# com a causa.
 ORIGENS: dict[str, tuple[str, str]] = {
     catalog_bolsistas_proeb.GROUP: (
         catalog_bolsistas_proeb.ORIGEM_PACOTE,
@@ -406,18 +408,45 @@ def expand_group(key: str) -> list[str]:
     return [t for t in targets if t in GROUPS]
 
 
-def list_datasets(group: str | None = None) -> list[dict[str, Any]]:
+def list_datasets(
+    group: str | None = None, *, falhas: dict[str, str] | None = None
+) -> list[dict[str, Any]]:
     """Lista recursos reais dos pacotes CKAN R1.
 
     Teses, programas e cursos vêm da lista fixa de pacotes; bolsistas da UAB, ofertas
     da UAB, contratos e licitações, de todas as eras do tema no CKAN; o ProEB, do
     recurso que o catálogo aponta. Só o tier ``r1`` baixa hoje; os demais pacotes
     aparecem em :func:`catalog_rows`.
+
+    Args:
+        group: Grupo, alias ou macro-alias; ``None`` lista todos os grupos.
+        falhas: Se dado, a falha de um grupo descoberto pelo tema (``TEMAS``) ou
+            apontado para um recurso (``ORIGENS``) não interrompe a listagem dos
+            outros: o grupo fica sem entradas e a causa entra aqui (grupo -> causa),
+            além do erro no log. Sem ele, a falha sobe como exceção. Os grupos de
+            lista fixa (teses, programas e cursos) sempre falham alto.
+
+    Raises:
+        CkanError: Um grupo não listou (portal fora do ar, tema vazio, arquivo de
+            origem sumido) e ``falhas`` não foi dado.
     """
     groups = list(GROUPS) if group is None else expand_group(group)
     entries: list[dict[str, Any]] = []
     for group_id in groups:
-        entries.extend(_group_entries(group_id))
+        try:
+            found = _group_entries(group_id)
+        except Exception as exc:  # noqa: BLE001 - isolada por grupo, com a causa
+            if falhas is None or group_id not in (*TEMAS, *ORIGENS):
+                raise
+            causa = f"{type(exc).__name__}: {exc}"
+            logger.error(
+                "grupo %s não pôde ser listado (%s); os outros grupos seguem",
+                group_id,
+                causa,
+            )
+            falhas[group_id] = causa
+            continue
+        entries.extend(found)
     return entries
 
 

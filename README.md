@@ -128,11 +128,22 @@ que o catálogo estático ficou para trás. Um tema que não devolve nenhum paco
 nunca uma coleta vazia. O CSV "2025" do pacote de bolsistas da UAB 2023 a 2025 é de outro
 programa (ProEB): fica fora de `bolsistas-uab` e é coletado em `bolsistas-proeb`, cujo
 catálogo aponta para ele explicitamente (pacote e trecho do nome do arquivo). Se a CAPES
-mover, renomear ou corrigir esse arquivo, a coleta de `bolsistas-proeb` falha com a causa e
-o `discover` acusa a origem ausente; veja
+mover, renomear ou corrigir esse arquivo, o `discover` acusa a origem ausente e a coleta
+de `bolsistas-proeb` não lista nada; veja
 [docs/datasets/bolsistas-proeb.md](docs/datasets/bolsistas-proeb.md) e
 [docs/datasets/bolsistas-uab.md](docs/datasets/bolsistas-uab.md). O servidor da CAPES é lento
 (`package_list` em ~130 s); os comandos que consultam o CKAN podem demorar.
+
+**A falha de um grupo descoberto não derruba os outros.** Se a consulta ao CKAN de
+`bolsistas-uab`, `ofertas-uab`, `contratos`, `licitacoes` ou `bolsistas-proeb` falha
+(portal em 503, tema sem pacotes, arquivo do ProEB renomeado), os demais grupos, em especial
+teses, programas e cursos, seguem listados e baixados. O grupo que falhou fica visível: o erro
+com a causa vai ao log e à saída, o resumo (`--summary-json`) traz um erro
+`descoberta:<grupo>` e o `sync` sai com o código 3 de coleta parcial (1, se nada foi coletado,
+inclusive quando o grupo pedido sozinho falha). O `check` grava no plano um item
+`skip-unavailable` com motivo `listing-error`, que o `sync --from-plan` conta como erro. O
+`sync --dry-run` também sai 3. Os grupos de lista fixa (teses, programas e cursos) seguem
+falhando alto.
 
 ## Rede: IPv4 por padrão
 
