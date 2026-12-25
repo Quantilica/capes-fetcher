@@ -141,5 +141,5 @@ bolsas = (
 ## Referências
 
 - Pacote que publica o arquivo (bolsistas da UAB 2023 a 2025): https://dadosabertos.capes.gov.br/dataset/2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab
-- Tema próprio do ProEB (pacotes de 2013 a 2022): https://dadosabertos.capes.gov.br/group/bolsas-dos-mestrados-profissionais-em-rede-nacional-proebs
+- Pacotes do tema próprio do ProEB (2013 a 2022, não coletados): https://dadosabertos.capes.gov.br/dataset/2021-a-2022-bolsas-dos-mestrados-profissionais-em-rede-nacional-proeb, https://dadosabertos.capes.gov.br/dataset/2017-a-2020-bolsas-dos-mestrados-profissionais-em-rede-nacional-proeb e https://dadosabertos.capes.gov.br/dataset/2013-a-2016-bolsas-dos-mestrados-profissionais-em-rede-nacional-proeb
 - Metadados (lista de variáveis do pacote): https://metadados.capes.gov.br/index.php/catalog/318
