@@ -37,7 +37,7 @@ nome_na_fonte = ["NR_CNPJ"]
 obrigatoria = true
 tipo = "string"
 limpeza = "aparar"
-descricao = "CNPJ da empresa contratada, no formato 99.999.999/9999-99. Não é só CNPJ: para fornecedor estrangeiro a fonte grava o texto Instituição estrangeira (2021 e 2022) ou um código de duas letras e sete dígitos, como EX9999999 (2023 em diante; padrão deduzido, sem definição na fonte); há CNPJ truncado (00.000.00) e com espaço no meio. Mantido como veio."
+descricao = "CNPJ da empresa contratada, no formato 99.999.999/9999-99. Não é só CNPJ: para fornecedor estrangeiro a fonte grava o texto Instituição estrangeira (2021 e 2022) ou um código EX seguido de sete caracteres (quase sempre dígitos), como EX9999999 (2023 em diante; padrão deduzido, sem definição na fonte); há CNPJ truncado (00.000.00) e com espaço no meio. Mantido como veio."
 
 [[coluna]]
 nome = "nome_empresa"

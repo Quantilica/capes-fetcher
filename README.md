@@ -145,6 +145,8 @@ inclusive quando o grupo pedido sozinho falha). O `check` grava no plano um item
 `sync --dry-run` também sai 3. Os grupos de lista fixa (teses, programas e cursos) seguem
 falhando alto.
 
+**Custo de uma rodada.** Listar o que baixar de todos os grupos que baixam (`sync` ou `check` sem grupo) faz 14 chamadas ao CKAN: um `package_search` por tema descoberto (4: bolsistas da UAB, ofertas da UAB, contratos e licitações) e um `package_show` por pacote de lista fixa (10: 4 de teses, 3 de programas e 3 de cursos). O ProEB reaproveita o pacote que a busca de bolsistas da UAB já trouxe; pedido sozinho, ele faz um `package_show`. Cada arquivo ainda leva um `HEAD` de frescor. Na primeira rodada os cinco datasets novos baixam cerca de 288 MB (os 33 arquivos, dos quais 277 MB são os 12 de bolsistas da UAB); as seguintes só baixam o que mudou na fonte.
+
 ## Rede: IPv4 por padrão
 
 O servidor da CAPES entrega 12 a 15 MB/s por IPv4 e 1 a 2 MB/s por IPv6, e o
