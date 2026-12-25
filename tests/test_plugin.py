@@ -122,7 +122,8 @@ def test_grupos_vazios_por_desenho_sao_os_que_so_tem_pacotes_listados() -> None:
     so_listados = {
         group
         for group in catalog.GROUPS
-        if not any(
+        if group not in catalog.ORIGENS
+        and not any(
             pkg.group == group and pkg.tier == "r1" for pkg in catalog.CATALOG.values()
         )
     }

@@ -15,7 +15,8 @@ NAME = "Bolsistas da Universidade Aberta do Brasil (UAB)"
 TEMA = "indicadores-de-bolsas-auxilios-e-projetos-da-ded-capes"
 # Recursos que o pacote publica mas cujo conteúdo é de outro conjunto: ``(trecho do
 # nome do arquivo, motivo)``. Não entram na coleta, para não misturar dois conjuntos
-# no mesmo dataset.
+# no mesmo dataset. O do ProEB é coletado pelo dataset ``bolsistas-proeb`` (veja
+# ``catalog.ORIGENS``), e o aviso diz isso.
 FORA_DO_CONJUNTO: tuple[tuple[str, str], ...] = (
     (
         "proeb",

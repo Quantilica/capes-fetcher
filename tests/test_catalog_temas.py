@@ -19,7 +19,13 @@ from quantilica.core.exceptions import CkanError
 from quantilica.core.http import HttpClient
 
 from capes_fetcher import catalog
-from capes_fetcher.catalog import CATALOG, TEMAS, catalog_rows, list_datasets
+from capes_fetcher.catalog import (
+    CATALOG,
+    ORIGENS,
+    TEMAS,
+    catalog_rows,
+    list_datasets,
+)
 from capes_fetcher.client import CapesClient
 from capes_fetcher.plugin import path_builder
 
@@ -27,6 +33,7 @@ BASE = "https://dadosabertos.capes.gov.br"
 TEMA_UAB = "indicadores-de-bolsas-auxilios-e-projetos-da-ded-capes"
 TEMA_CONTRATOS = "contratos-realizados-pela-capes"
 TEMA_LICITACOES = "licitacoes-da-capes"
+PACOTE_PROEB = "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab"
 
 
 def _resource(fmt: str, name: str, filename: str, modified: str) -> dict[str, Any]:
@@ -180,6 +187,17 @@ class FakeCkan:
 
     def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
+        if request.url.path.endswith("/package_show"):
+            ident = request.url.params.get("id")
+            for pacotes in self.temas.values():
+                for pacote in pacotes:
+                    if pacote["name"] == ident:
+                        return httpx2.Response(
+                            200, json={"success": True, "result": pacote}
+                        )
+            return httpx2.Response(
+                404, json={"success": False, "error": {"message": "Not found"}}
+            )
         if request.url.path.endswith("/package_search"):
             fq = request.url.params.get("fq", "")
             assert fq.startswith("groups:"), fq
@@ -258,14 +276,18 @@ def test_bolsistas_uab_todas_as_eras_numa_consulta(ckan: FakeCkan) -> None:
     assert ckan.requests[0].url.params["fq"] == f"groups:{TEMA_UAB}"
 
 
-def test_recurso_de_outro_conjunto_fica_fora_com_aviso(
+def test_recurso_de_outro_conjunto_fica_fora_e_diz_onde_e_coletado(
     ckan: FakeCkan, caplog: pytest.LogCaptureFixture
 ) -> None:
-    with caplog.at_level(logging.WARNING, logger="capes_fetcher.catalog"):
+    with caplog.at_level(logging.INFO, logger="capes_fetcher.catalog"):
         entries = list_datasets("bolsistas-uab")
     assert not any("proeb" in e["url"] for e in entries)
     assert 2025 not in {e["year"] for e in entries}
-    assert any("ProEB" in r.getMessage() for r in caplog.records)
+    # o arquivo é do bolsistas-proeb: o aviso diz onde ele é coletado, sem alarme
+    avisos = [r for r in caplog.records if "ProEB" in r.getMessage()]
+    assert avisos
+    assert all(r.levelno == logging.INFO for r in avisos)
+    assert all("coletado em bolsistas-proeb" in r.getMessage() for r in avisos)
 
 
 def test_era_nova_entra_sem_mudar_o_catalogo(ckan: FakeCkan, tmp_path: Path) -> None:
@@ -380,3 +402,88 @@ def test_download_simulado_grava_no_caminho_do_bruto(
         destino.with_name(destino.name + ".manifest.json").read_text(encoding="utf-8")
     )
     assert manifesto["dataset_id"] == "licitacoes"
+
+
+# --- bolsistas-proeb: recurso apontado num pacote de outro tema -------------------
+
+
+def test_origem_declarada_no_catalogo() -> None:
+    assert ORIGENS == {"bolsistas-proeb": (PACOTE_PROEB, "proeb")}
+    [linha] = catalog_rows("bolsistas-proeb")
+    assert (linha["group"], linha["slug"], linha["tier"]) == (
+        "bolsistas-proeb",
+        PACOTE_PROEB,
+        "r1",
+    )
+    # o pacote é o da UAB: o catálogo não ganha um pacote a mais, nem lista o recurso
+    # no grupo de bolsistas-uab
+    assert CATALOG[PACOTE_PROEB].group == "bolsistas-uab"
+    assert [r["group"] for r in catalog_rows("bolsistas-uab")] == ["bolsistas-uab"] * 4
+
+
+def test_proeb_um_arquivo_do_pacote_de_outro_tema(ckan: FakeCkan) -> None:
+    entries = list_datasets("bolsistas-proeb")
+    assert [e["id"] for e in entries] == ["bolsistas-proeb_2025"]
+    [entry] = entries
+    assert (entry["group"], entry["base_id"], entry["year"], entry["ext"]) == (
+        "bolsistas-proeb",
+        "bolsistas-proeb",
+        2025,
+        "csv",
+    )
+    assert entry["url"].endswith("/br-capes-bolsas-proeb-2025-2026-10-01.csv")
+    # um package_show do pacote hospedeiro, nenhuma consulta ao tema
+    assert [r.url.path.rsplit("/", 1)[-1] for r in ckan.requests] == ["package_show"]
+    assert ckan.requests[0].url.params["id"] == PACOTE_PROEB
+
+
+def test_proeb_e_uab_dividem_o_pacote_sem_se_misturar(ckan: FakeCkan) -> None:
+    proeb = {e["url"] for e in list_datasets("bolsistas-proeb")}
+    uab = {e["url"] for e in list_datasets("bolsistas-uab")}
+    assert proeb and not proeb & uab
+
+
+def test_proeb_caminho_do_bruto(ckan: FakeCkan, tmp_path: Path) -> None:
+    [entry] = list_datasets("bolsistas-proeb")
+    caminho = path_builder(tmp_path, entry, None).relative_to(tmp_path)
+    assert caminho.as_posix() == "bolsistas-proeb/bolsistas-proeb_2025@20261112.csv"
+
+
+def test_proeb_arquivo_que_saiu_do_pacote_e_erro_com_a_causa(ckan: FakeCkan) -> None:
+    """A CAPES corrigiu o pacote (o arquivo da UAB no lugar): nada de coleta vazia."""
+    pacote = next(p for p in ckan.temas[TEMA_UAB] if p["name"] == PACOTE_PROEB)
+    pacote["resources"] = [r for r in pacote["resources"] if "proeb" not in r["url"]]
+    with pytest.raises(CkanError, match="proeb.*discover"):
+        list_datasets("bolsistas-proeb")
+    assert "bolsistas-proeb" not in catalog._CACHE
+    # o bolsistas-uab, esse, segue sem o arquivo do ProEB
+    assert all("proeb" not in e["url"] for e in list_datasets("bolsistas-uab"))
+
+
+def test_proeb_pacote_que_sumiu_e_erro(ckan: FakeCkan) -> None:
+    ckan.temas[TEMA_UAB] = [
+        p for p in ckan.temas[TEMA_UAB] if p["name"] != PACOTE_PROEB
+    ]
+    with pytest.raises(CkanError):
+        list_datasets("bolsistas-proeb")
+    assert "bolsistas-proeb" not in catalog._CACHE
+
+
+def test_proeb_ano_novo_no_mesmo_pacote_entra_sozinho(ckan: FakeCkan) -> None:
+    """Um segundo arquivo do ProEB no pacote vira outra entrada, sem mudar o código."""
+    pacote = next(p for p in ckan.temas[TEMA_UAB] if p["name"] == PACOTE_PROEB)
+    pacote["resources"] += _csv_xlsx(
+        "BR-CAPES-BOLSISTAS-UAB-2026-2027-10-01",
+        "br-capes-bolsas-proeb-2026-2027-10-01",
+        "2027-11-12T10:00:00",
+    )
+    assert [e["id"] for e in list_datasets("bolsistas-proeb")] == [
+        "bolsistas-proeb_2025",
+        "bolsistas-proeb_2026",
+    ]
+
+
+def test_alias_de_bolsas_inclui_o_proeb() -> None:
+    from capes_fetcher.catalog import expand_group
+
+    assert "bolsistas-proeb" in expand_group("bolsas-e-fomento")

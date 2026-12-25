@@ -30,6 +30,15 @@ FAKE_RESOURCES = {
             "size": 20,
         },
     ],
+    # o pacote de origem do bolsistas-proeb: um CSV do ProEB no pacote de outro tema
+    "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab": [
+        {
+            "name": "BR-CAPES-BOLSISTAS-UAB-2025-2026-10-01",
+            "format": "CSV",
+            "url": "https://x/dataset/ghi/resource/3/download/br-capes-bolsas-proeb-2025-2026-10-01.csv",
+            "size": 30,
+        },
+    ],
 }
 
 

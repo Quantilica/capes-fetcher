@@ -20,6 +20,11 @@ era nova que a CAPES acrescente entra na coleta sem mudar o código nem o ano de
 nenhuma constante. O catálogo estático dos três serve ao ``catalogo`` e ao
 ``discover``.
 
+O ProEB (``bolsistas-proeb``) não tem tema nem pacote próprio na fonte: o arquivo do
+ano-base 2025 é publicado dentro do pacote de bolsistas da UAB 2023 a 2025. O catálogo
+declara essa origem (``ORIGENS``: pacote e trecho do nome do arquivo); se o arquivo
+sumir do pacote, a coleta falha com a causa e o ``discover`` acusa a origem ausente.
+
 O catálogo web de teses (``catalogodeteses.capes.gov.br``) só aceita POST com
 20 registros por página e não serve para coleta em massa: fica fora.
 """
@@ -36,6 +41,7 @@ from quantilica.core.exceptions import CkanError
 
 from . import (
     catalog_bolsas,
+    catalog_bolsistas_proeb,
     catalog_bolsistas_uab,
     catalog_contratos,
     catalog_cursos,
@@ -60,6 +66,7 @@ __all__ = [
     "MACRO_ALIASES",
     "CATALOG",
     "TEMAS",
+    "ORIGENS",
     "FORA_DO_CONJUNTO",
     "CapesPackage",
     "catalog_rows",
@@ -82,6 +89,7 @@ _MODULES = [
     catalog_periodicos,
     catalog_gestao,
     catalog_bolsistas_uab,
+    catalog_bolsistas_proeb,
     catalog_contratos,
     catalog_licitacoes,
 ]
@@ -95,6 +103,16 @@ CATALOG: dict[str, CapesPackage] = {
 TEMAS: dict[str, str] = {
     mod.GROUP: mod.TEMA
     for mod in (catalog_bolsistas_uab, catalog_contratos, catalog_licitacoes)
+}
+
+# Grupos de coleta apontada para um recurso: grupo (= dataset) -> (pacote do CKAN,
+# trecho do nome do arquivo). O recurso mora no pacote de outro tema, então o catálogo
+# o declara em vez de descobri-lo; sem o recurso no pacote, a coleta falha com a causa.
+ORIGENS: dict[str, tuple[str, str]] = {
+    catalog_bolsistas_proeb.GROUP: (
+        catalog_bolsistas_proeb.ORIGEM_PACOTE,
+        catalog_bolsistas_proeb.ORIGEM_ARQUIVO,
+    ),
 }
 
 # Grupo -> (trecho do nome do arquivo, motivo) dos recursos que o pacote publica e
@@ -142,12 +160,26 @@ def _resource_ext(url: str, fmt: str) -> str:
     return fmt.lower()
 
 
+def _nome_do_arquivo(url: str) -> str:
+    """Nome do arquivo da URL, em minúsculas e sem a consulta."""
+    return url.rsplit("/", 1)[-1].split("?", 1)[0].lower()
+
+
 def _fora_do_conjunto(group: str, url: str) -> str | None:
     """Motivo de o recurso não pertencer ao conjunto do grupo, ou ``None``."""
-    filename = url.rsplit("/", 1)[-1].split("?", 1)[0].lower()
+    filename = _nome_do_arquivo(url)
     for trecho, motivo in FORA_DO_CONJUNTO.get(group, ()):
         if trecho in filename:
             return motivo
+    return None
+
+
+def _coletado_em(package_slug: str, url: str) -> str | None:
+    """Grupo que coleta o recurso por ``ORIGENS`` (é de outro conjunto, não perdido)."""
+    filename = _nome_do_arquivo(url)
+    for group, (pacote, trecho) in ORIGENS.items():
+        if package_slug == pacote and trecho in filename:
+            return group
     return None
 
 
@@ -156,8 +188,14 @@ def _entries_from_packages(
     group: str,
     base_id: str,
     packages: Iterable[tuple[str, dict[str, Any]]],
+    *,
+    so_arquivos_com: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Expande pacotes CKAN (``(slug, pacote)``) em uma entrada por recurso CSV/ZIP."""
+    """Expande pacotes CKAN (``(slug, pacote)``) em uma entrada por recurso CSV/ZIP.
+
+    ``so_arquivos_com`` fica só com os recursos cujo nome de arquivo tem o trecho (a
+    coleta apontada para um recurso de um pacote de outro tema).
+    """
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     for package_slug, package in packages:
@@ -168,14 +206,19 @@ def _entries_from_packages(
             url = str(resource.get("url") or "")
             if not url:
                 continue
+            if so_arquivos_com and so_arquivos_com not in _nome_do_arquivo(url):
+                continue
             motivo = _fora_do_conjunto(group, url)
             if motivo:
-                logger.warning(
-                    "pacote %s: recurso %s fora da coleta de %s: %s",
+                destino = _coletado_em(package_slug, url)
+                logger.log(
+                    logging.INFO if destino else logging.WARNING,
+                    "pacote %s: recurso %s fora da coleta de %s: %s%s",
                     package_slug,
                     url.rsplit("/", 1)[-1],
                     group,
                     motivo,
+                    f" (coletado em {destino})" if destino else "",
                 )
                 continue
             name = str(resource.get("name") or resource.get("id") or package_slug)
@@ -256,6 +299,30 @@ def _entries_for_tema(group: str, tema: str) -> list[dict[str, Any]]:
     )
 
 
+def _entries_for_origem(group: str, pacote: str, trecho: str) -> list[dict[str, Any]]:
+    """Expande o recurso que o catálogo aponta num pacote de outro tema.
+
+    Raises:
+        CkanError: O pacote não existe mais ou não traz nenhum CSV/ZIP com o trecho no
+            nome do arquivo (a CAPES moveu, renomeou ou corrigiu o arquivo): vira erro,
+            nunca uma coleta vazia.
+    """
+    client = CapesClient()
+    entries = _entries_from_packages(
+        client,
+        group,
+        group,
+        [(pacote, client.package_show(pacote))],
+        so_arquivos_com=trecho,
+    )
+    if not entries:
+        raise CkanError(
+            f"o pacote {pacote!r} não traz mais um CSV com {trecho!r} no nome do "
+            f"arquivo; a origem de {group} mudou na fonte (confira o ``discover``)"
+        )
+    return entries
+
+
 def _group_entries(group: str) -> list[dict[str, Any]]:
     """Entries do grupo, com cache por processo."""
     if group in _CACHE:
@@ -268,6 +335,8 @@ def _group_entries(group: str) -> list[dict[str, Any]]:
         entries = _entries_for_group("cursos", "cursos", CURSOS_PACKAGES)
     elif group in TEMAS:
         entries = _entries_for_tema(group, TEMAS[group])
+    elif group in ORIGENS:
+        entries = _entries_for_origem(group, *ORIGENS[group])
     elif group in GROUPS:
         entries = []  # só pacotes listados (download em release futura)
     else:
@@ -295,6 +364,7 @@ MACRO_ALIASES: dict[str, list[str]] = {
         "formacao-professores",
         "fomento",
         "bolsistas-uab",
+        "bolsistas-proeb",
     ],
     "institucional": ["periodicos", "gestao", "contratos", "licitacoes"],
 }
@@ -346,8 +416,33 @@ def catalog_rows(
 ) -> list[dict[str, Any]]:
     """Linhas do catálogo estático (um pacote por linha), sem rede."""
     groups = set(GROUPS if group is None else expand_group(group))
-    return [
+    rows = [
         pkg.to_dict()
         for pkg in CATALOG.values()
         if pkg.group in groups and (tier is None or pkg.tier == tier)
     ]
+    if tier in (None, "r1"):
+        rows += [_row_of_origem(g) for g in ORIGENS if g in groups]
+    return rows
+
+
+def _row_of_origem(group: str) -> dict[str, Any]:
+    """Linha do catálogo de um grupo apontado para um recurso (``ORIGENS``).
+
+    O pacote é o que hospeda o arquivo, de outro tema; ``n_csv`` conta só o recurso
+    coletado.
+    """
+    pacote, _ = ORIGENS[group]
+    hospedeiro = CATALOG[pacote]
+    return CapesPackage(
+        slug=pacote,
+        group=group,
+        tema=hospedeiro.tema,
+        title=str(GROUPS[group]["name"]),
+        era_start=2025,
+        era_end=2025,
+        tier="r1",
+        n_csv=1,
+        n_xlsx=0,
+        note=catalog_bolsistas_proeb.ORIGEM_NOTA,
+    ).to_dict()

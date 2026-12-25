@@ -33,9 +33,9 @@ def test_catalogo_cobre_todos_os_pacotes_do_package_list() -> None:
     assert set(CATALOG) == set(names)
 
 
-def test_28_temas_em_14_grupos() -> None:
+def test_28_temas_em_15_grupos() -> None:
     assert len({pkg.tema for pkg in CATALOG.values()}) == 28
-    assert len(GROUPS) == 14
+    assert len(GROUPS) == 15
     for group in GROUPS:
         assert catalog_rows(group), group
 

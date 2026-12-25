@@ -372,6 +372,11 @@ def discover_cmd(
             _out(f"NOVO     {pkg['slug']}")
         for slug in report.removed_packages:
             _out(f"REMOVIDO NA FONTE {slug} (bruto mantido)")
+        for origem in report.missing_origins:
+            _out(
+                f"ORIGEM AUSENTE {origem['dataset']}: {origem['motivo']} "
+                f"({origem['pacote']})"
+            )
         if not report.has_changes:
             _out("Sem novidades em relação ao catálogo.")
     if fail_on_change and report.has_changes:

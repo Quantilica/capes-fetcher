@@ -118,3 +118,87 @@ def test_comando_discover_com_novidade_e_json(monkeypatch) -> None:
     assert (
         CliRunner().invoke(plugin.app, ["discover", "--fail-on-change"]).exit_code == 1
     )
+
+
+# --- origem do bolsistas-proeb ------------------------------------------------------
+
+PACOTE_PROEB = "2023-a-2025-bolsistas-da-universidade-aberta-do-brasil-uab"
+
+
+def _pacote_proeb(*arquivos: str) -> dict:
+    return {
+        "name": PACOTE_PROEB,
+        "resources": [
+            {"format": "CSV", "url": f"https://x/download/{nome}"} for nome in arquivos
+        ],
+    }
+
+
+class _ClienteSimulado:
+    """Só o ``package_show`` que a conferência da origem usa."""
+
+    def __init__(self, pacote: dict | None) -> None:
+        self.pacote = pacote
+        self.chamadas: list[str] = []
+
+    def package_show(self, package_id: str) -> dict:
+        self.chamadas.append(package_id)
+        assert self.pacote is not None
+        return self.pacote
+
+
+def test_origem_do_proeb_presente_nao_e_achado() -> None:
+    pacote = _pacote_proeb(
+        "br-capes-bolsistas-uab-2024-2025-10-01.csv",
+        "br-capes-bolsas-proeb-2025-2026-10-01.csv",
+    )
+    report = discover([pacote])
+    assert report.missing_origins == []
+
+
+def test_origem_do_proeb_sem_o_arquivo_e_achado() -> None:
+    """A CAPES corrigiu o pacote: o arquivo do ProEB saiu e a origem some."""
+    pacote = _pacote_proeb("br-capes-bolsistas-uab-2025-2026-10-01.csv")
+    report = discover([pacote])
+    assert [o["dataset"] for o in report.missing_origins] == ["bolsistas-proeb"]
+    assert report.missing_origins[0]["pacote"] == PACOTE_PROEB
+    assert "proeb" in report.missing_origins[0]["motivo"]
+    assert report.has_changes
+    assert report.to_dict()["missing_origins"] == report.missing_origins
+
+
+def test_origem_do_proeb_com_pacote_ausente_e_achado_sem_rede() -> None:
+    names = [n for n in _names() if n != PACOTE_PROEB]
+    report = discover(names)
+    assert report.removed_packages == [PACOTE_PROEB]
+    assert [o["motivo"] for o in report.missing_origins] == [
+        "o pacote não está mais no CKAN"
+    ]
+
+
+def test_origem_so_com_nomes_consulta_o_pacote_quando_ha_cliente() -> None:
+    cliente = _ClienteSimulado(
+        _pacote_proeb("br-capes-bolsistas-uab-2025-2026-10-01.csv")
+    )
+    report = discover(_names(), client=cliente)  # type: ignore[arg-type]
+    assert cliente.chamadas == [PACOTE_PROEB]
+    assert [o["dataset"] for o in report.missing_origins] == ["bolsistas-proeb"]
+    ok = _ClienteSimulado(_pacote_proeb("br-capes-bolsas-proeb-2025-2026-10-01.csv"))
+    assert discover(_names(), client=ok).missing_origins == []  # type: ignore[arg-type]
+
+
+def test_comando_discover_mostra_a_origem_ausente(monkeypatch) -> None:
+    from typer.testing import CliRunner
+
+    from capes_fetcher import discover as d
+    from capes_fetcher import plugin
+
+    pacote = _pacote_proeb("br-capes-bolsistas-uab-2025-2026-10-01.csv")
+    monkeypatch.setattr(d, "discover", lambda: discover([pacote]))
+    r = CliRunner().invoke(plugin.app, ["discover"])
+    assert r.exit_code == 0, r.output
+    assert "ORIGEM AUSENTE bolsistas-proeb" in r.output
+    assert PACOTE_PROEB in r.output
+    assert (
+        CliRunner().invoke(plugin.app, ["discover", "--fail-on-change"]).exit_code == 1
+    )
