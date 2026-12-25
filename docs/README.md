@@ -1,12 +1,13 @@
 # CAPES — pós-graduação (`capes`)
 
-O `capes-fetcher` coleta dados abertos da Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES), fundação do Ministério da Educação, a partir do portal de dados abertos da instituição (CKAN). Hoje converte para o lake em Parquet particionado três conjuntos sobre a pós-graduação stricto sensu brasileira, todos extraídos da Plataforma Sucupira: o catálogo de teses e dissertações, os programas e os cursos.
+O `capes-fetcher` coleta dados abertos da Coordenação de Aperfeiçoamento de Pessoal de Nível Superior (CAPES), fundação do Ministério da Educação, a partir do portal de dados abertos da instituição (CKAN). Converte para o lake em Parquet particionado conjuntos sobre a pós-graduação stricto sensu brasileira, extraídos da Plataforma Sucupira (o catálogo de teses e dissertações, os programas e os cursos), e sobre a gestão da própria CAPES e do programa Universidade Aberta do Brasil (bolsistas da UAB).
 
 | Dataset | O que é | Origem | Período | Página |
 |---|---|---|---|---|
 | `teses` | Catálogo de Teses e Dissertações: uma linha por trabalho de conclusão defendido em programa de pós-graduação | Pacotes "Catálogo de Teses e Dissertações - Brasil" do portal de dados abertos | 1987 a 2024 | [teses](datasets/teses.md) |
 | `programas` | Programas de pós-graduação stricto sensu por ano-base: instituição, área, conceito, situação | Pacotes "Programas da Pós-Graduação Stricto Sensu" | 2013 a 2024 | [programas](datasets/programas.md) |
 | `cursos` | Cursos (mestrado, doutorado e variantes profissionais) dos programas, por ano-base | Pacotes "Cursos da Pós-Graduação Stricto Sensu" | 2013 a 2024 (veja os cuidados de uso) | [cursos](datasets/cursos.md) |
+| `bolsistas-uab` | Pagamentos de bolsas aos bolsistas da Universidade Aberta do Brasil (UAB), por mês de referência | Pacotes "Bolsistas da Universidade Aberta do Brasil (UAB)" | 2013 a 2024 (sem 2025: veja a página) | [bolsistas-uab](datasets/bolsistas-uab.md) |
 
 ## Como a CAPES publica
 

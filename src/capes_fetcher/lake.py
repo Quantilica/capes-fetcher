@@ -55,7 +55,7 @@ from capes_fetcher import __version__
 logger = logging.getLogger(__name__)
 
 SOURCE_ID = "capes"
-DATASETS = ["teses", "programas", "cursos"]
+DATASETS = ["teses", "programas", "cursos", "bolsistas-uab"]
 
 CONTRACTS_PACKAGE = "capes_fetcher"
 CONTRACTS_DIR = "contratos"
@@ -68,6 +68,7 @@ COLUNA_ANO = {
     "teses": ANO_BASE,
     "programas": ANO_BASE,
     "cursos": ANO_BASE,
+    "bolsistas-uab": "ano",
 }
 
 

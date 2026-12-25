@@ -1,0 +1,163 @@
+{
+  "fonte": "capes",
+  "dataset": "bolsistas-uab",
+  "gerado_em": "2026-12-25T14:27:24+00:00",
+  "particoes": [
+    "ano"
+  ],
+  "colunas": [
+    {
+      "nome": "mes",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "nome_bolsista",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "cpf_bolsista",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "nome_ies",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "sigla_diretoria",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "sigla_sistema_origem",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "codigo_modalidade_sgb",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "modalidade_pagamento",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "moeda",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "valor_pagamento",
+      "tipos": [
+        "decimal128(18, 2)"
+      ],
+      "periodo_inicio": "2013",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "sigla_ies",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2017",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "sigla_uf",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "sigla_programa",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "sigla_nivel",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "nome_nivel",
+      "tipos": [
+        "string"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "ano_inicio_bolsa",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "mes_inicio_bolsa",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "ano_fim_bolsa",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    },
+    {
+      "nome": "mes_fim_bolsa",
+      "tipos": [
+        "int32"
+      ],
+      "periodo_inicio": "2024",
+      "periodo_fim": "2024"
+    }
+  ],
+  "arquivos": 12
+}

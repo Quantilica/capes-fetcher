@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from importlib import resources
 from pathlib import Path
 
@@ -94,6 +95,37 @@ TESES_C = _TESES_BC.format(
     ies="CD_ENTIDADE_CAPES;",
     vinculo=";IN_TCC_COM_VINCULO_PRODUCAO;ID_ADD_PRODUCAO_VINCULO_CT",
 ).split(";")
+
+
+# Bolsistas da UAB: quatro layouts. Dados sintéticos: nenhum nome, CPF ou instituição
+# real (o CPF segue a máscara da fonte, com zeros nos dígitos).
+BOLSISTAS_2013 = (
+    "NM_BOLSISTA;CPF_BOLSISTA;NM_ENTIDADE_ENSINO;ME_REFERENCIA;AN_REFERENCIA;"
+    "SG_DIRETORIA;SG_SISTEMA_ORIGEM;CD_MODALIDADE_SGB;DS_MODALIDADE_PAGAMENTO;"
+    "CD_MOEDA;VL_BOLSISTA_PAGAMENTO"
+).split(";")
+BOLSISTAS_2017 = (
+    "NM_BOLSISTA;CPF_BOLSISTA;NM_ENTIDADE_ENSINO;SG_ENTIDADE_ENSINO;ME_REFERENCIA;"
+    "AN_REFERENCIA;SG_DIRETORIA;SG_SISTEMA_ORIGEM;CD_MODALIDADE_SGB;"
+    "DS_MODALIDADE_PAGAMENTO;CD_MOEDA;VL_BOLSISTA_PAGAMENTO"
+).split(";")
+BOLSISTAS_2021 = [
+    "NR_CPF_BOLSISTA" if h == "CPF_BOLSISTA" else h for h in BOLSISTAS_2017
+]
+BOLSISTAS_2024 = (
+    "SG_PROGRAMA;SG_NIVEL;NM_NIVEL;AN_REFERENCIA;ME_REFERENCIA;NM_BOLSISTA;"
+    "SG_ENTIDADE_ENSINO;NM_ENTIDADE_ENSINO;SG_DIRETORIA;SG_UF;AN_INICIO_BOLSA;"
+    "ME_INICIO_BOLSA;AN_FIM_BOLSA;ME_FIM_BOLSA;NR_DOCUMENTO_BOLSISTA;SG_SISTEMA_ORIGEM;"
+    "CD_MODALIDADE_SGB;DS_MODALIDADE_PAGAMENTO;CD_MOEDA;VL_BOLSISTA_PAGAMENTO"
+).split(";")
+_BOLSISTA = {
+    "NM_BOLSISTA": "PESSOA FICTICIA 1",
+    "NM_ENTIDADE_ENSINO": "UNIVERSIDADE FICTICIA DO EXEMPLO",
+    "SG_ENTIDADE_ENSINO": "UFIC",
+    "SG_DIRETORIA": "DED",
+    "SG_SISTEMA_ORIGEM": "SGB",
+    "CD_MOEDA": "R$",
+}
 
 
 @dataclass(frozen=True)
@@ -357,8 +389,131 @@ CASES = (
         },
         nulls=("cpf_discente",),
     ),
+    Case(
+        key="bolsistas-uab_2013",
+        dataset_id="bolsistas-uab",
+        file_name="bolsistas-uab_2013@20211210.csv",
+        header=BOLSISTAS_2013,
+        values={
+            **_BOLSISTA,
+            "CPF_BOLSISTA": "***.000.000-**",
+            "ME_REFERENCIA": "03",
+            "AN_REFERENCIA": "2013",
+            "CD_MODALIDADE_SGB": "6",
+            "DS_MODALIDADE_PAGAMENTO": "TUTOR",
+            "VL_BOLSISTA_PAGAMENTO": "765",
+        },
+        schema={
+            "mes": "int32",
+            "cpf_bolsista": "string",
+            "codigo_modalidade_sgb": "string",
+            "valor_pagamento": "decimal128(18, 2)",
+        },
+        first_row={
+            "mes": 3,  # "03" vira inteiro
+            "nome_bolsista": "PESSOA FICTICIA 1",
+            "cpf_bolsista": "***.000.000-**",
+            "codigo_modalidade_sgb": "6",
+            "valor_pagamento": Decimal("765.00"),
+        },
+        nulls=("sigla_ies", "sigla_uf", "ano_inicio_bolsa", "sigla_programa"),
+    ),
+    Case(
+        key="bolsistas-uab_2017",
+        dataset_id="bolsistas-uab",
+        file_name="bolsistas-uab_2017@20211020.csv",
+        header=BOLSISTAS_2017,
+        values={
+            **_BOLSISTA,
+            "CPF_BOLSISTA": "***.000.000-**",
+            "ME_REFERENCIA": "12",
+            "AN_REFERENCIA": "2017",
+            "CD_MODALIDADE_SGB": "253",
+            "DS_MODALIDADE_PAGAMENTO": "TUTOR A DISTÂNCIA",
+            "VL_BOLSISTA_PAGAMENTO": "1100",
+        },
+        schema={"mes": "int32", "sigla_ies": "string"},
+        first_row={
+            "mes": 12,
+            "sigla_ies": "UFIC",
+            "modalidade_pagamento": "TUTOR A DISTÂNCIA",  # acento em Windows-1252
+            "valor_pagamento": Decimal("1100.00"),
+        },
+        nulls=("sigla_uf", "nome_nivel"),
+    ),
+    Case(
+        key="bolsistas-uab_2021",
+        dataset_id="bolsistas-uab",
+        file_name="bolsistas-uab_2021@20230706.csv",
+        header=BOLSISTAS_2021,
+        values={
+            **_BOLSISTA,
+            "NR_CPF_BOLSISTA": "***.000.000-**",
+            "ME_REFERENCIA": "3",  # sem zero à esquerda, como em 2021 e 2022
+            "AN_REFERENCIA": "2021",
+            "CD_MODALIDADE_SGB": "86",
+            "DS_MODALIDADE_PAGAMENTO": "PROFESSOR FORMADOR I",
+            "VL_BOLSISTA_PAGAMENTO": "1300",
+        },
+        schema={"mes": "int32", "cpf_bolsista": "string"},
+        first_row={
+            "mes": 3,
+            "cpf_bolsista": "***.000.000-**",  # NR_CPF_BOLSISTA é sinônimo
+            "valor_pagamento": Decimal("1300.00"),
+        },
+        nulls=("sigla_programa", "ano_fim_bolsa"),
+    ),
+    Case(
+        key="bolsistas-uab_2024",
+        dataset_id="bolsistas-uab",
+        file_name="bolsistas-uab_2024@20251001.csv",
+        header=BOLSISTAS_2024,
+        values={
+            **_BOLSISTA,
+            "SG_PROGRAMA": "UAB",
+            "SG_NIVEL": "LICENCIATURA",
+            "NM_NIVEL": "TUTOR",
+            "AN_REFERENCIA": "2024",
+            "ME_REFERENCIA": "11",
+            "SG_UF": "ZZ",
+            "AN_INICIO_BOLSA": "2022",
+            "ME_INICIO_BOLSA": "04",
+            "AN_FIM_BOLSA": "2026",
+            "ME_FIM_BOLSA": "09",
+            "NR_DOCUMENTO_BOLSISTA": "***.000.000-**",
+            "CD_MODALIDADE_SGB": "6",
+            "DS_MODALIDADE_PAGAMENTO": "TUTOR A DISTÂNCIA",
+            "VL_BOLSISTA_PAGAMENTO": "2100.0000",
+        },
+        schema={
+            "ano_inicio_bolsa": "int32",
+            "mes_fim_bolsa": "int32",
+            "sigla_programa": "string",
+            "valor_pagamento": "decimal128(18, 2)",
+        },
+        first_row={
+            "mes": 11,
+            "sigla_programa": "UAB",
+            "sigla_nivel": "LICENCIATURA",
+            "sigla_uf": "ZZ",
+            "ano_inicio_bolsa": 2022,
+            "mes_inicio_bolsa": 4,
+            "ano_fim_bolsa": 2026,
+            "mes_fim_bolsa": 9,
+            "cpf_bolsista": "***.000.000-**",
+            "valor_pagamento": Decimal("2100.00"),  # quatro casas na fonte
+        },
+        nulls=(),
+    ),
 )
 CASE_IDS = [c.key for c in CASES]
+
+# Versão do contrato de cada dataset: os três primeiros nasceram tipados na versão 2;
+# os que chegaram depois começam na 1.
+VERSAO_DO_CONTRATO = {"teses": 2, "programas": 2, "cursos": 2}
+# Colunas decimais cujo separador o contrato não fixa, porque a fonte mistura as duas
+# formas na mesma coluna (o motor reconhece pela forma do número).
+SEPARADOR_AUTOMATICO: set[tuple[str, str]] = set()
 
 
 def _convert(tmp_path: Path, case: Case, *, csv: str | None = None):
@@ -400,7 +555,7 @@ def _nomes_do_cabecalho(dataset_id: str, header: list[str]) -> list[str]:
 
 def test_cases_cover_every_dataset_and_era() -> None:
     assert {c.dataset_id for c in CASES} == set(DATASETS)
-    assert len(CASES) == 6
+    assert len(CASES) == 6 + 4
 
 
 @pytest.mark.parametrize("dataset_id", DATASETS)
@@ -416,7 +571,7 @@ def test_contract_is_packaged_and_found_by_importlib_resources(
 
     assert isinstance(contract, DataContract)
     assert contract.dataset_id == dataset_id
-    assert contract.version == 2
+    assert contract.version == VERSAO_DO_CONTRATO.get(dataset_id, 1)
     assert contract.conformado
     assert contract.colunas_extras == "erro"
     assert contrato(dataset_id) is contract  # cached
@@ -450,7 +605,9 @@ def test_contract_definition_names_and_descriptions(dataset_id: str) -> None:
         assert f.description.rstrip().endswith("."), f"{dataset_id}.{f.name}"
         if f.tipo and f.tipo.startswith(("decimal", "float", "int")):
             assert f.unidade, f"{dataset_id}.{f.name} sem unidade"
-            assert f.separador_decimal in (",", "."), f"{dataset_id}.{f.name}"
+        if f.tipo and f.tipo.startswith(("decimal", "float")):
+            if (dataset_id, f.name) not in SEPARADOR_AUTOMATICO:
+                assert f.separador_decimal in (",", "."), f"{dataset_id}.{f.name}"
 
 
 @pytest.mark.parametrize("dataset_id", DATASETS)
@@ -525,7 +682,9 @@ def test_dataset_is_converted_with_names_and_types_of_the_contract(
     # Só as colunas do cabeçalho, na ordem do contrato; as outras ficam em
     # missing_columns (analytics 0.24.0), sem coluna nula.
     gravadas = _nomes_do_cabecalho(case.dataset_id, case.header)
-    assert schema.names == gravadas
+    # A coluna do ano que se chama ``ano`` é a própria partição: o caminho a traz
+    # (``ano=AAAA``) e o Parquet não a repete.
+    assert schema.names == [n for n in gravadas if n != "ano"]
     faltam = json.loads(_footer(parquet).get("quantilica.missing_columns", "[]"))
     assert sorted(faltam + gravadas) == sorted(
         f.name for f in contrato(case.dataset_id).fields
@@ -575,7 +734,8 @@ def test_footer_records_schema_contract_and_converter(
     [parquet] = _parquets(lake, case.dataset_id)
     meta = _footer(parquet)
     assert meta["quantilica.schema_version"] == "2"
-    assert meta["quantilica.contract.version"] == "2"
+    versao = VERSAO_DO_CONTRATO.get(case.dataset_id, 1)
+    assert meta["quantilica.contract.version"] == str(versao)
     assert meta["quantilica.contract.id"] == case.dataset_id
     assert meta["quantilica.source_id"] == SOURCE_ID
     assert meta["quantilica.dataset_id"] == case.dataset_id
@@ -585,7 +745,7 @@ def test_footer_records_schema_contract_and_converter(
         (lake / SOURCE_ID / case.dataset_id / "_dataset.json").read_text()
     )
     assert descriptor["schema_version"] == 2
-    assert descriptor["contract_version"] == 2
+    assert descriptor["contract_version"] == versao
     assert descriptor["dataset_id"] == case.dataset_id
     assert descriptor["partition_keys"] == ["ano"]
 
@@ -601,9 +761,9 @@ def test_raw_header_with_other_case_and_accents_still_matches(
 
     assert result.errors == []
     [parquet] = _parquets(lake, case.dataset_id)
-    assert pq.read_schema(parquet).names == _nomes_do_cabecalho(
-        case.dataset_id, case.header
-    )
+    assert pq.read_schema(parquet).names == [
+        n for n in _nomes_do_cabecalho(case.dataset_id, case.header) if n != "ano"
+    ]
 
 
 @pytest.mark.parametrize("case", CASES, ids=CASE_IDS)
