@@ -26,14 +26,13 @@ import zipfile
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
-from functools import cache
-from importlib import resources
 from pathlib import Path
 from typing import IO, NamedTuple, cast
 
 try:
     import polars as pl
     from quantilica.analytics.lake import ConvertResult, LakeWriter, output_id
+    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
     from quantilica.analytics.schema import DataContract, fold_name
     from quantilica.core.lake import (
         SCHEMA_VERSION,
@@ -67,8 +66,6 @@ DATASETS = [
 ]
 
 CONTRACTS_PACKAGE = "capes_fetcher"
-CONTRACTS_DIR = "contratos"
-CONTRACT_SUFFIX = ".columns.toml"
 
 # Nome, no contrato, da coluna cujo ano define a particao ``ano`` de cada dataset (o
 # nome na fonte muda por era: ``AnoBase``, ``AN_BASE``).
@@ -97,7 +94,6 @@ _PROGRAMA_DO_DATASET: dict[str, tuple[str, Callable[[str], bool]]] = {
 }
 
 
-@cache
 def contrato(dataset_id: str) -> DataContract:
     """Return the packaged column contract of ``dataset_id`` (cached).
 
@@ -108,16 +104,7 @@ def contrato(dataset_id: str) -> DataContract:
         FileNotFoundError: The dataset has no packaged contract.
         ContratoInvalido: The contract breaks the rules of a typed contract.
     """
-    resource = (
-        resources.files(CONTRACTS_PACKAGE)
-        / CONTRACTS_DIR
-        / f"{dataset_id}{CONTRACT_SUFFIX}"
-    )
-    if not resource.is_file():
-        raise FileNotFoundError(
-            f"sem contrato de colunas empacotado para {dataset_id!r}"
-        )
-    return DataContract.from_toml(resource.read_text(encoding="utf-8"))
+    return load_packaged_contract(CONTRACTS_PACKAGE, dataset_id)
 
 
 def _coluna_ano(columns: Sequence[str], dataset_id: str) -> str | None:
@@ -166,17 +153,6 @@ def _conferir_programa(lf: pl.LazyFrame, ds_type: str, label: str) -> None:
             f"do programa {programa}: o arquivo parece ser de outro dataset "
             "(bolsistas do ProEB e da UAB são datasets separados)"
         )
-
-
-def _one_line(exc: BaseException, limit: int = 1500) -> str:
-    """The error message on one line, so a cast failure keeps its column and examples.
-
-    The writer's message for a failed cast lists the columns on the lines after the
-    first; keeping only the first would hide which column broke.
-    """
-    parts = [line.strip() for line in str(exc).splitlines() if line.strip()]
-    text = " ".join(parts) if parts else repr(exc)
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 # --- Leitura em streaming ---------------------------------------------------
@@ -784,8 +760,7 @@ class CapesLakeConverter:
                 except Exception as exc:
                     limpo = False
                     res.errors.append(
-                        f"Erro ao converter {label} em {raw_file.name}: "
-                        f"{_one_line(exc)}"
+                        f"Erro ao converter {label} em {raw_file.name}: {one_line(exc)}"
                     )
                     continue
                 if decisao == "duplicado":
@@ -826,7 +801,7 @@ class CapesLakeConverter:
                     )
             except Exception as exc:
                 res.errors.append(
-                    f"Erro ao converter {label} em {raw_file.name}: {_one_line(exc)}"
+                    f"Erro ao converter {label} em {raw_file.name}: {one_line(exc)}"
                 )
 
     @staticmethod
