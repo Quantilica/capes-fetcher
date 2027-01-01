@@ -16,23 +16,24 @@ does not parse, beyond the contract's tolerance.
 
 from __future__ import annotations
 
-import codecs
 import hashlib
 import logging
-import os
 import re
-import tempfile
 import zipfile
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import AbstractContextManager, contextmanager
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, NamedTuple, cast
+from typing import NamedTuple, cast
 
 try:
     import polars as pl
     from quantilica.analytics.lake import ConvertResult, LakeWriter, output_id
-    from quantilica.analytics.lake_comum import load_packaged_contract, one_line
+    from quantilica.analytics.lake_comum import (
+        load_packaged_contract,
+        membro_em_utf8,
+        membros_csv,
+        one_line,
+    )
     from quantilica.analytics.schema import DataContract, fold_name
     from quantilica.core.lake import (
         SCHEMA_VERSION,
@@ -66,6 +67,9 @@ DATASETS = [
 ]
 
 CONTRACTS_PACKAGE = "capes_fetcher"
+
+# Codificacoes do CSV, na ordem: UTF-8 (com ou sem BOM) e, se nao for, Windows-1252.
+_ENCODINGS = ("utf-8-sig", "cp1252")
 
 # Nome, no contrato, da coluna cujo ano define a particao ``ano`` de cada dataset (o
 # nome na fonte muda por era: ``AnoBase``, ``AN_BASE``).
@@ -153,94 +157,6 @@ def _conferir_programa(lf: pl.LazyFrame, ds_type: str, label: str) -> None:
             f"do programa {programa}: o arquivo parece ser de outro dataset "
             "(bolsistas do ProEB e da UAB são datasets separados)"
         )
-
-
-# --- Leitura em streaming ---------------------------------------------------
-_CHUNK = 1 << 20
-_UTF8 = "utf-8-sig"
-_LEGACY = "cp1252"
-
-
-def _c1_passthrough(err: UnicodeError) -> tuple[str, int]:
-    """Bytes indefinidos no cp1252 viram o controle C1 de mesmo codigo (sem perda
-    e sem U+FFFD). Outros erros continuam erros."""
-    # ``codecs.register_error`` entrega ``UnicodeError``; aqui so chega
-    # ``UnicodeDecodeError`` (o handler e do decodificador).
-    assert isinstance(err, UnicodeDecodeError)
-    # O decodificador cp1252 do Python reporta o erro com encoding "charmap".
-    if err.encoding.lower().replace("-", "").replace("_", "") not in (
-        "cp1252",
-        "charmap",
-    ):
-        raise err
-    return "".join(chr(b) for b in err.object[err.start : err.end]), err.end
-
-
-codecs.register_error("quantilica_c1", _c1_passthrough)
-
-
-def _transcode(
-    opener: Callable[[], AbstractContextManager[IO[bytes]]], dest: Path, encoding: str
-) -> None:
-    decoder = codecs.getincrementaldecoder(encoding)(errors="quantilica_c1")
-    with opener() as source, open(dest, "w", encoding="utf-8", newline="") as out:
-        while chunk := source.read(_CHUNK):
-            out.write(decoder.decode(chunk))
-        out.write(decoder.decode(b"", final=True))
-
-
-def _transcode_to_utf8(
-    opener: Callable[[], AbstractContextManager[IO[bytes]]], dest: Path
-) -> str:
-    """Copia o arquivo para ``dest`` em UTF-8, em blocos (memoria constante).
-
-    Encoding explicito: UTF-8 (com ou sem BOM) estrito; se o arquivo nao for UTF-8
-    valido, cp1252 (Windows-1252). Nunca ``errors="replace"``. Devolve o encoding
-    usado.
-    """
-    try:
-        _transcode(opener, dest, _UTF8)
-        return _UTF8
-    except UnicodeDecodeError:
-        _transcode(opener, dest, _LEGACY)
-        return _LEGACY
-
-
-def _csv_member_names(path: Path) -> list[str] | None:
-    """Nomes dos CSVs do ZIP; ``None`` quando ``path`` nao e um ZIP."""
-    with open(path, "rb") as f:
-        if not f.read(4).startswith(b"PK"):
-            return None
-    with zipfile.ZipFile(path) as zf:
-        return [
-            i.filename
-            for i in zf.infolist()
-            if not i.is_dir() and i.filename.lower().endswith(".csv")
-        ]
-
-
-@contextmanager
-def _member_as_utf8(path: Path, name: str | None) -> Iterator[Path]:
-    """CSV de um membro (ou do proprio arquivo) em UTF-8 num diretorio temporario.
-
-    ``QUANTILICA_LAKE_SCRATCH`` move o temporario para outro disco.
-    """
-
-    @contextmanager
-    def opener() -> Iterator[IO[bytes]]:
-        if name is None:
-            with open(path, "rb") as fh:
-                yield fh
-        else:
-            with zipfile.ZipFile(path) as zf, zf.open(name) as fh:
-                yield fh
-
-    with tempfile.TemporaryDirectory(
-        dir=os.environ.get("QUANTILICA_LAKE_SCRATCH") or None
-    ) as tmp:
-        dest = Path(tmp) / "membro.csv"
-        _transcode_to_utf8(opener, dest)
-        yield dest
 
 
 def _detect_separator(csv_path: Path) -> str:
@@ -396,10 +312,10 @@ def _resolver_adiado(adiado: _Adiado) -> tuple[str, str | None]:
     """
     raw_file = adiado.raw_file
     try:
-        names = _csv_member_names(raw_file)
+        names = membros_csv(raw_file)
         for name in [None] if names is None else names:
             if composite_file_key(raw_file, name).lower() == adiado.file_key:
-                with _member_as_utf8(raw_file, name) as csv_path:
+                with membro_em_utf8(raw_file, name, _ENCODINGS) as csv_path:
                     return name or raw_file.name, _sha256_file(csv_path)
     except (OSError, zipfile.BadZipFile, UnicodeDecodeError):
         pass
@@ -410,7 +326,7 @@ def _localizar_membro(adiado: _Adiado) -> tuple[str, Path, str | None] | None:
     """``(rotulo, bruto, membro)`` do membro de um bruto em dia, ou ``None``."""
     raw_file = adiado.raw_file
     try:
-        names = _csv_member_names(raw_file)
+        names = membros_csv(raw_file)
         for name in [None] if names is None else names:
             if composite_file_key(raw_file, name).lower() == adiado.file_key:
                 return name or raw_file.name, raw_file, name
@@ -442,7 +358,7 @@ def _linhas_em_comum(
     novo = _quadro_dos_anos(plano.lf, anos)
     if novo.height == 0:
         return 0
-    with _member_as_utf8(raw_file, membro) as csv_path:
+    with membro_em_utf8(raw_file, membro, _ENCODINGS) as csv_path:
         outro_plano = _planejar(csv_path, ds_type, raw_file, rotulo, com_digest=False)
         if outro_plano is None:
             return 0
@@ -667,7 +583,7 @@ class CapesLakeConverter:
                 continue
 
             try:
-                names = _csv_member_names(raw_file)
+                names = membros_csv(raw_file)
             except (OSError, zipfile.BadZipFile) as exc:
                 res.errors.append(f"CAPES {raw_file.name}: ZIP ilegivel: {exc}")
                 continue
@@ -750,7 +666,7 @@ class CapesLakeConverter:
                 label = name or raw_file.name
                 key = composite_file_key(raw_file, name).lower()
                 try:
-                    with _member_as_utf8(raw_file, name) as csv_path:
+                    with membro_em_utf8(raw_file, name, _ENCODINGS) as csv_path:
                         plano = _planejar(
                             csv_path, ds_type, raw_file, label, com_digest=True
                         )
@@ -776,7 +692,7 @@ class CapesLakeConverter:
             # zip+membro): o sha256 do ZIP e o mesmo para todos os membros.
             key = composite_file_key(raw_file, name).lower()
             try:
-                with _member_as_utf8(raw_file, name) as csv_path:
+                with membro_em_utf8(raw_file, name, _ENCODINGS) as csv_path:
                     plano = _planejar(
                         csv_path,
                         ds_type,

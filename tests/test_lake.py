@@ -565,3 +565,30 @@ def test_fora_das_tres_pastas_e_ignorado_com_registro(tmp_path: Path, caplog) ->
     plano = {p.path.name: (p.dataset, p.skip_reason) for p in converter.inventory(raw)}
     assert plano["cursos_2020@20261101.csv"] == (None, None)
     assert plano["programas_2020@20261101.csv"] == (None, None)
+
+
+def test_zip_sem_csv_nao_e_lido_como_csv(tmp_path: Path) -> None:
+    raw = tmp_path / "raw" / "teses"
+    raw.mkdir(parents=True)
+    with zipfile.ZipFile(raw / "br-capes-btd-2020@20261101.zip", "w") as zf:
+        zf.writestr("leia-me.txt", "AN_BASE;NM_AUTOR\n2020;PESSOA FICTICIA\n")
+
+    res = converter.convert(raw.parent, tmp_path / "lake")
+
+    assert (res.converted, res.skipped, res.errors) == (0, 0, [])
+    assert not list((tmp_path / "lake").rglob("*.parquet"))
+
+
+def test_csv_que_nao_e_utf8_e_lido_como_cp1252(tmp_path: Path) -> None:
+    """``0x92`` e ``0x80`` são ``’`` e ``€`` no cp1252, e controles no latin-1."""
+    raw = tmp_path / "raw" / "teses"
+    raw.mkdir(parents=True)
+    (raw / "br-capes-btd-2020@20261101.csv").write_bytes(
+        "AN_BASE;NM_AUTOR\n2020;D\u2019OESTE \u20ac\n".encode("cp1252")
+    )
+
+    res = converter.convert(raw.parent, tmp_path / "lake")
+
+    assert not res.errors, res.errors
+    (parte,) = (tmp_path / "lake").rglob("*.parquet")
+    assert "D\u2019OESTE \u20ac" in pl.read_parquet(parte).row(0)

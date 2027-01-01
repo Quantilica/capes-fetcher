@@ -98,7 +98,7 @@ def leituras(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
     monkeypatch.setattr(io, "open", io_open_espiado)
     monkeypatch.setattr(Path, "open", path_open_espiado)
     monkeypatch.setattr(zipfile, "ZipFile", espia("zipfile", zipfile.ZipFile))
-    for nome in ("_member_as_utf8", "_csv_member_names", "_sha256_file"):
+    for nome in ("membro_em_utf8", "membros_csv", "_sha256_file"):
         monkeypatch.setattr(lake_mod, nome, espia(nome, getattr(lake_mod, nome)))
     monkeypatch.setattr(pl, "scan_csv", espia("scan_csv", pl.scan_csv))
     monkeypatch.setattr(
@@ -110,12 +110,12 @@ def leituras(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
 def _so_lista_zip(leituras: list[str]) -> None:
     """Nada alem de ler o diretorio central do ZIP: sem extrair, transcodificar,
     varrer o CSV nem calcular hash."""
-    assert set(leituras) <= {"_csv_member_names", "zipfile"} | {
+    assert set(leituras) <= {"membros_csv", "zipfile"} | {
         v
         for v in leituras
         if v.startswith(("open:", "io.open:")) and v.endswith(".zip")
     }
-    for proibido in ("_member_as_utf8", "scan_csv", "_sha256_file", "hash"):
+    for proibido in ("membro_em_utf8", "scan_csv", "_sha256_file", "hash"):
         assert proibido not in leituras
 
 
@@ -176,7 +176,7 @@ def test_force_reconverte(tmp_path: Path, leituras: list[str]) -> None:
 
     r = converter.convert(raw, lake, datasets=["teses"], force=True)
     assert (r.converted, r.skipped, r.errors) == (4, 0, [])
-    assert "_member_as_utf8" in leituras
+    assert "membro_em_utf8" in leituras
 
 
 def test_bruto_novo_converte_e_o_antigo_segue_em_dia(
@@ -197,7 +197,7 @@ def test_bruto_novo_converte_e_o_antigo_segue_em_dia(
     abertos = [v for v in leituras if v.startswith("open:")]
     assert abertos
     assert all("teses_2022" in v for v in abertos)
-    assert "_csv_member_names" in leituras
+    assert "membros_csv" in leituras
 
     leituras.clear()
     r3 = converter.convert(raw, lake, datasets=["teses"])
@@ -295,7 +295,7 @@ def test_conversao_interrompida_no_membro_k_completa_na_rodada_seguinte(
     r2 = converter.convert(raw, lake, datasets=["teses"])
     assert r2.errors == []
     assert (r2.converted, r2.skipped) == (1, 3)
-    assert "_member_as_utf8" in leituras  # o ZIP foi reaberto
+    assert "membro_em_utf8" in leituras  # o ZIP foi reaberto
     assert len(_parquets(lake, "teses")) == 4
 
     leituras.clear()
@@ -336,7 +336,7 @@ def test_lake_antigo_sem_declaracao_reconverte_uma_vez(
     leituras.clear()
     r1 = converter.convert(raw, lake, datasets=["teses"])
     assert (r1.converted, r1.skipped, r1.errors) == (4, 0, [])
-    assert "_member_as_utf8" in leituras
+    assert "membro_em_utf8" in leituras
 
     leituras.clear()
     r2 = converter.convert(raw, lake, datasets=["teses"])
