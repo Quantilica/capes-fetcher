@@ -12,6 +12,10 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 - Tipos e auxiliares sem chamador no módulo interno `_catalog_base` (`DatasetEntry`, `GroupInfo`, `static_dataset` e `annual_datasets`). O catálogo não muda.
 
+### Corrigido
+
+- No Windows, a CLI autônoma volta a expandir `~`, variáveis de ambiente e curingas nos argumentos. O piso sobe para `quantilica-core>=0.45.0`.
+
 ## [0.7.1] - 2026-12-29
 
 ### Alterado
